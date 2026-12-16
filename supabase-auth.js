@@ -5,11 +5,13 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_jxg-IsKjl21M5n4Im5N5Lw_MHryjQgS
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
 });
+window.teamSupabaseClient = supabaseClient;
 
 let activeProfile = null;
 let activeAuthUser = null;
 let recoveryInProgress = false;
 let loadingAuthUserId = '';
+window.teamAppContext = () => ({ userId: sessionUserId || '', role: sessionRole || 'member' });
 
 const summerCupNames = ['Förcupen', 'Junicupen', 'Julicupen', 'Augusticupen', 'Septembercupen'];
 
@@ -104,6 +106,7 @@ async function enterAuthenticatedApp(user) {
     : 'Medlem';
   document.getElementById('crumb').textContent = 'Översikt';
   go('home');
+  if (typeof window.loadTeamData === 'function') await window.loadTeamData();
   if (isCupAdmin) {
     await ensureSummerCups();
     await updateApprovals();
@@ -321,10 +324,43 @@ updateApprovals = async () => {
     reject.onclick = () => setAccountApproval(user.user_id, 'rejected');
     actions.append(approve, reject); row.append(info, actions); list.append(row);
   }
-  if (!teams) return;
-  teams.innerHTML = '<p class="notice">Inga nya lagansökningar väntar.</p>';
-  count.textContent = `${data?.length || 0} ansökningar`;
+  let pendingTeams = [];
+  if (teams) {
+    const { data: teamData, error: teamError } = await supabaseClient.rpc('admin_list_pending_team_applications');
+    if (teamError) {
+      teams.textContent = 'Kunde inte läsa lagansökningar. Kör team-relations-migrationen i Supabase.';
+    } else {
+      pendingTeams = teamData || [];
+      teams.replaceChildren();
+      if (!pendingTeams.length) teams.innerHTML = '<p class="notice">Inga nya lagansökningar väntar.</p>';
+      for (const application of pendingTeams) {
+        const row = document.createElement('div'); row.className = 'approval-item';
+        const info = document.createElement('div');
+        const title = document.createElement('b'); title.textContent = application.proposed_name;
+        const details = document.createElement('p');
+        details.textContent = `${application.applicant_name || 'Namn saknas'} · ${application.applicant_email || ''} · ${application.home_town || 'Hemort saknas'}${application.short_description ? ' · ' + application.short_description : ''}`;
+        info.append(title, details);
+        const actions = document.createElement('div'); actions.className = 'approval-actions';
+        const approve = document.createElement('button'); approve.className = 'btn'; approve.textContent = 'Godkänn lag';
+        const reject = document.createElement('button'); reject.className = 'btn light'; reject.textContent = 'Avslå';
+        approve.onclick = () => setTeamApplicationDecision(application.application_id, 'approved');
+        reject.onclick = () => setTeamApplicationDecision(application.application_id, 'rejected');
+        actions.append(approve, reject); row.append(info, actions); teams.append(row);
+      }
+    }
+  }
+  count.textContent = `${(data?.length || 0) + pendingTeams.length} ansökningar`;
 };
+
+async function setTeamApplicationDecision(applicationId, decision) {
+  const { error } = await supabaseClient.rpc('admin_review_team_application', {
+    target_application_id: applicationId, decision, review_note: null
+  });
+  if (error) { alert('Kunde inte spara beslutet: ' + error.message); return; }
+  await updateApprovals();
+  await loadAuditLog();
+  if (typeof window.loadTeamData === 'function') await window.loadTeamData();
+}
 
 async function setAccountApproval(userId, status) {
   const { error } = await supabaseClient.rpc('admin_set_user_approval', {
