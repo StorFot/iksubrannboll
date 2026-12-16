@@ -261,8 +261,7 @@ as $$
       count(*) filter (where a.scored < a.conceded)::bigint as losses,
       coalesce(sum(a.scored), 0)::bigint as points_for,
       coalesce(sum(a.conceded), 0)::bigint as points_against,
-      (count(*) filter (where a.scored > a.conceded) * 3
-        + count(*) filter (where a.scored = a.conceded))::bigint as points
+      count(*) filter (where a.scored > a.conceded)::bigint as points
     from public.cup_registrations r
     join public.teams t on t.id = r.team_id
     left join appearances a on a.team_id = r.team_id and a.group_name = r.group_name
@@ -415,6 +414,7 @@ begin
     raise exception 'An approved account is required';
   end if;
   if reported_home_score < 0 or reported_away_score < 0 then raise exception 'Scores must be zero or greater'; end if;
+  if reported_home_score = reported_away_score then raise exception 'A match result must have a winner; tied scores are not allowed'; end if;
   select * into match_row from public.cup_matches where id = target_match_id for update;
   if not found or match_row.result_status <> 'pending' then raise exception 'Match not found or already reported'; end if;
   select name into home_name from public.teams where id = match_row.home_team_id;
@@ -462,6 +462,9 @@ begin
     final_home := corrected_home_score; final_away := corrected_away_score;
   else
     final_home := report_row.home_score; final_away := report_row.away_score;
+  end if;
+  if decision <> 'rejected' and final_home = final_away then
+    raise exception 'A match result must have a winner; tied scores are not allowed';
   end if;
   select * into match_row from public.cup_matches where id = report_row.match_id for update;
   if decision = 'rejected' then
