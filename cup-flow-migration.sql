@@ -404,13 +404,12 @@ grant execute on function public.admin_generate_playoff_bracket(uuid) to authent
 create or replace function public.submit_match_result(
   target_match_id uuid, reported_home_score integer, reported_away_score integer
 )
-returns uuid language plpgsql security definer set search_path = ''
+returns void language plpgsql security definer set search_path = ''
 as $$
 declare
   match_row public.cup_matches%rowtype;
   home_name text;
   away_name text;
-  new_report_id uuid;
 begin
   if (select auth.uid()) is null or not public.is_approved_member() then
     raise exception 'An approved account is required';
@@ -425,11 +424,9 @@ begin
       home_score, away_score, reported_by)
     values(target_match_id, match_row.cup_id,
       coalesce(match_row.round_name, match_row.group_name, 'Match') || coalesce(' · ' || to_char(match_row.scheduled_at at time zone 'Europe/Stockholm', 'YYYY-MM-DD HH24:MI'), ''),
-      home_name, away_name, reported_home_score, reported_away_score, (select auth.uid()))
-    returning id into new_report_id;
+      home_name, away_name, reported_home_score, reported_away_score, (select auth.uid()));
   update public.cup_matches set result_status = 'reported', updated_by = (select auth.uid()), updated_at = now()
     where id = target_match_id;
-  return new_report_id;
 end;
 $$;
 revoke all on function public.submit_match_result(uuid, integer, integer) from public;
