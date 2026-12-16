@@ -273,7 +273,8 @@ as $$
     x.losses, x.points_for, x.points_against, x.points,
     row_number() over (partition by x.group_name order by x.points desc,
       (x.points_for - x.points_against) desc, x.points_for desc, x.team_name)::bigint
-  from totals x order by x.group_name, group_position;
+  from totals x order by x.group_name, x.points desc,
+    (x.points_for - x.points_against) desc, x.points_for desc, x.team_name;
 $$;
 revoke all on function public.get_cup_standings(uuid) from public;
 grant execute on function public.get_cup_standings(uuid) to authenticated;
