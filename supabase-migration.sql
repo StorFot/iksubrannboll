@@ -418,8 +418,8 @@ begin
     after_row := to_jsonb(new);
     row_id := (after_row ->> 'id')::uuid;
     if tg_table_name in ('cup_matches', 'match_result_reports')
-       and (old.home_score is distinct from new.home_score
-         or old.away_score is distinct from new.away_score) then
+       and ((before_row ->> 'home_score') is distinct from (after_row ->> 'home_score')
+         or (before_row ->> 'away_score') is distinct from (after_row ->> 'away_score')) then
       audit_action := case when public.has_admin_role()
         then 'result_adjusted' else 'result_reported' end;
     else
