@@ -11,6 +11,24 @@ let activeAuthUser = null;
 let recoveryInProgress = false;
 let loadingAuthUserId = '';
 
+const summerCupNames = ['Förcupen', 'Junicupen', 'Julicupen', 'Augusticupen', 'Septembercupen'];
+
+async function ensureSummerCups() {
+  const year = new Date().getFullYear();
+  const { data, error } = await supabaseClient.from('cups').select('name').eq('year', year);
+  if (error) {
+    console.warn('Kunde inte läsa säsongens cuper:', error.message);
+    return;
+  }
+  const existing = new Set((data || []).map(cup => cup.name));
+  const missing = summerCupNames
+    .filter(name => !existing.has(name))
+    .map(name => ({ name, year, status: 'draft' }));
+  if (!missing.length) return;
+  const { error: insertError } = await supabaseClient.from('cups').insert(missing);
+  if (insertError) console.warn('Kunde inte skapa säsongens cuper:', insertError.message);
+}
+
 const authScreenMessage = (message, success = false) => {
   const error = document.getElementById('authError');
   error.textContent = message || '';
@@ -87,6 +105,7 @@ async function enterAuthenticatedApp(user) {
   document.getElementById('crumb').textContent = 'Översikt';
   go('home');
   if (isCupAdmin) {
+    await ensureSummerCups();
     await updateApprovals();
     await loadResultReports();
     await loadAuditLog();
@@ -447,7 +466,7 @@ document.querySelectorAll('.report').forEach(button => {
 document.getElementById('publish').addEventListener('click', async () => {
   if (!['cup_admin', 'super_admin'].includes(sessionRole)) return;
   const selector = document.querySelector('#admin .toolbar select');
-  const { data: cup } = await supabaseClient.from('cups').select('id').eq('name', selector.value.split(' · ')[0]).maybeSingle();
+  const { data: cup } = await supabaseClient.from('cups').select('id').eq('name', selector.value.split(' · ')[0]).eq('year', new Date().getFullYear()).maybeSingle();
   if (!cup) return;
   const { error } = await supabaseClient.from('cups').update({ status: 'in_progress' }).eq('id', cup.id);
   if (error) authScreenMessage(error.message);
