@@ -4,6 +4,8 @@
 
 In the Supabase project, open **SQL Editor**, create a new query, paste the complete contents of `supabase-migration.sql`, and run it once. It creates the profile, approval, match-result, and audit-log tables, along with row-level security policies and database functions.
 
+If the base migration has already been run, run `cup-flow-migration.sql` as a separate additive migration. It adds cup registrations, generated group schedules, match-linked result review, standings, group advancement settings, and playoff brackets. It does not remove existing users, cups, teams, or results.
+
 After the first administrator has registered and verified their email, run the one-time promotion query at the top of the migration in SQL Editor, replacing the example email with that verified account. Never promote a role from browser code.
 
 ## 2. Enable email verification and redirects
@@ -18,8 +20,8 @@ Supabase sends the confirmation and recovery links to that app URL.
 
 The app loads the Supabase JavaScript client from jsDelivr and reads the project URL and publishable key from `supabase-auth.js`. The publishable key is intended for browser apps; the SQL migration's RLS policies are what protect data. Never put a `service_role` or secret key in this repository.
 
-Publish `index.html`, `supabase-auth.js`, `supabase-migration.sql`, and `iksu-braennboll.svg` together at the repository root. Once the migration and Auth settings are in place, users can verify accounts, request password recovery, and wait for an administrator's approval. Administrators can approve accounts, review submitted result reports, adjust scores with a reason, and view the append-only audit log.
+Publish `index.html`, `supabase-auth.js`, `cup-data.js`, both SQL migration files, and `iksu-braennboll.svg` together at the repository root. Once both migrations and Auth settings are in place, approved members can apply to a cup and report results for scheduled matches. Cup administrators can approve teams, assign groups, generate round-robin schedules, set times and fields, review or adjust results, calculate standings, and generate playoff brackets. Wins count for 3 points and draws for 1.
 
 ## Current scope
 
-The match-result report and adjustment workflow is stored in Supabase. The rest of the cup, schedule, team, news, and file-upload screens are still prototype UI and need to be connected to database/storage tables before their changes become shared or persistent.
+The cup application-to-playoff flow is stored in Supabase. Team profiles and membership management, news and attachments, profile images, and the general team directory remain prototype UI and still need database/storage tables before changes to those areas become shared or persistent.
