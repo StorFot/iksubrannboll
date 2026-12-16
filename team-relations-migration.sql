@@ -149,6 +149,8 @@ begin
       where team_id = membership_row.team_id and status = 'approved'
         and user_id <> membership_row.user_id;
     if team_size >= 13 then raise exception 'A team can have at most 13 players'; end if;
+    update public.teams set team_admin_user_id = null, updated_at = now()
+      where team_admin_user_id = membership_row.user_id and id <> membership_row.team_id;
     update public.team_memberships set status = 'left', updated_at = now()
       where user_id = membership_row.user_id and status = 'approved';
   end if;
@@ -252,6 +254,8 @@ begin
       values(application_row.proposed_name, application_row.short_description,
         application_row.founded_year, application_row.home_town, application_row.requested_by)
       returning id into created_team_id;
+    update public.teams set team_admin_user_id = null, updated_at = now()
+      where team_admin_user_id = application_row.requested_by and id <> created_team_id;
     update public.team_memberships set status = 'left', updated_at = now()
       where user_id = application_row.requested_by and status = 'approved';
     update public.team_memberships set status = 'rejected', decided_by = (select auth.uid()),
