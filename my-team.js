@@ -144,7 +144,7 @@
         <div class="mt-head"><h1 class="heading">Mitt lag</h1>
           ${edit?'<button class="btn light" data-style aria-expanded="false">Anpassa sidan</button>':''}</div>
         <div class="mt-banner">
-          <div class="mt-copy"><small>IKSU · BRÄNNBOLL</small><h2>${esc(team.name)}</h2>
+          <div class="mt-copy"><small>IKSU · BRÄNNBOLL</small><h2>${teamLogos.html(team.id)}${esc(team.name)}</h2>
           <div>${esc(meta.join(' · '))}</div>
           <div class="mt-numbers"><span><b>${ids.length}</b> spelare</span><span><b>${cups.length}</b> ${cups.length===1?'cup':'cuper'}</span></div></div>
           <div class="mt-media"><strong class="mt-emblem" aria-hidden="true">${initials(team.name)}</strong>
@@ -162,6 +162,7 @@
           <article class="mt-card"><h2>Om laget</h2><p>${esc(team.short_description || 'Ingen beskrivning ännu.')}</p>
           <small>Lagadministratör</small><p>${esc(profiles.find(p=>p.id===admin)?.full_name || (admin?'Namn saknas':'Ej utsedd'))}</p>
           ${manage && requests.count ? `<p><b>${requests.count === 1 ? '1 ny medlemsansökan' : requests.count + ' nya medlemsansökningar'}</b></p>` : ''}
+          ${manage ? '<button class="btn light" data-logo>Ändra laglogotyp</button>' : ''}
           <button class="btn light" data-team>${manage?(requests.count?'Granska ansökningar':'Hantera laget'):'Visa lagprofil'} →</button></article>
           <article class="mt-card"><h2>Våra cuper</h2>
           ${cups.map(r=>`<div class="mt-row"><div><b>${esc(r.cups?.name || 'Cup')}</b><small>${esc([r.cups?.year,r.group_name].filter(Boolean).join(' · '))}</small></div>
@@ -171,6 +172,7 @@
         ${players.map(p=>`<div class="mt-row"><span class="mt-avatar">${initials(p.full_name||'?')}</span><div><b>${esc(p.full_name||'Spelare')}${p.id===user?' (du)':''}</b>
           <small>${esc([p.id===admin?'Lagadmin':'',p.batting_style,p.started_year && 'Sedan '+p.started_year].filter(Boolean).join(' · '))}</small></div></div>`).join('')}
         ${ids.length>players.length?'<p>Alla spelarprofiler är inte tillgängliga.</p>':''}</article></div>`;
+      if (manage) root.querySelector('[data-logo]').onclick = () => teamLogos.edit(team);
       root.querySelector('[data-team]').onclick = () => openTeam(id);
       root.querySelector('[data-cup]').onclick = () => manage ? register(team) : go('cups');
       personalize(root,team,style.data || {theme:0,photo:null},client);

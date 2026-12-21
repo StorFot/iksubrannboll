@@ -43,7 +43,7 @@
     }
     const notes = [];
     if (active) {
-      heading.textContent = active.name;
+      heading.replaceChildren(teamLogos.badge(active.id),active.name);
       notes.push(active.team_admin_user_id === currentUserId() ? 'Spelare och lagadministratör' : 'Spelare');
       button('Visa Mitt lag →', () => go('myTeam'));
     } else {
@@ -110,7 +110,7 @@
     if (!teams.length) directory.innerHTML = '<div class="card"><p>Inga lag finns registrerade ännu. Anmäl ett lag så kan huvudadministratören granska det.</p></div>';
     teams.forEach(team => {
       const card = document.createElement('button'); card.type = 'button'; card.className = 'card team-directory-card';
-      card.innerHTML = `<span class="team-directory-mark">${escape(team.name.slice(0,1).toUpperCase())}</span><span><b>${escape(team.name)}</b><small>${escape(team.home_town || 'Hemort saknas')} · ${escape(team.founded_year || 'Startår saknas')}</small><small>${escape(team.short_description || 'Ingen beskrivning ännu.')}</small></span><span class="team-card-arrow">→</span>`;
+      card.innerHTML = `<span class="team-directory-mark">${escape(team.name.slice(0,1).toUpperCase())}</span><span><b>${teamLogos.html(team.id)}${escape(team.name)}</b><small>${escape(team.home_town || 'Hemort saknas')} · ${escape(team.founded_year || 'Startår saknas')}</small><small>${escape(team.short_description || 'Ingen beskrivning ännu.')}</small></span><span class="team-card-arrow">→</span>`;
       card.onclick = () => openTeam(team.id); directory.append(card);
     });
     section.querySelector('#applyTeam').onclick = showNewTeamForm;
@@ -129,14 +129,18 @@
     const { data: players } = ids.length ? await client.from('user_profiles').select('id,full_name,started_year,batting_style').in('id', ids).order('full_name') : {data:[]};
     const isTeamAdmin = team.team_admin_user_id === currentUserId() || canCupAdmin();
     const section = document.getElementById('teamProfile');
-    section.innerHTML = `<div class="eyebrow">Lagprofil</div><h1 class="heading">${escape(team.name)}</h1><p class="sub">${escape(team.home_town || 'Hemort saknas')} · Grundat ${escape(team.founded_year || '—')}</p><div class="toolbar"><button class="btn light" id="backToTeams">← Alla lag</button>${isTeamAdmin?'<button class="btn" id="editTeamData">Redigera laguppgifter</button>':''}<span class="pill">${(players||[]).length}/13 spelare</span></div><div class="card team-profile-card"><p>${escape(team.short_description || 'Laget har inte lagt till någon beskrivning ännu.')}</p><p class="notice">Lagadministratör: ${escape(adminResult.data?.full_name || 'Ej utsedd')}</p></div>${isTeamAdmin?'<div class="card" id="teamRequests"><h3>Väntande medlemsansökningar</h3><div id="teamRequestsList"></div></div>':''}<h2 class="section-title">Spelare</h2><div class="player-grid" id="teamPlayers"></div>`;
+    section.innerHTML = `<div class="eyebrow">Lagprofil</div><h1 class="heading">${teamLogos.html(team.id)}${escape(team.name)}</h1><p class="sub">${escape(team.home_town || 'Hemort saknas')} · Grundat ${escape(team.founded_year || '—')}</p><div class="toolbar"><button class="btn light" id="backToTeams">← Alla lag</button>${isTeamAdmin?'<button class="btn" id="editTeamData">Redigera laguppgifter</button>':''}<span class="pill">${(players||[]).length}/13 spelare</span></div><div class="card team-profile-card"><p>${escape(team.short_description || 'Laget har inte lagt till någon beskrivning ännu.')}</p><p class="notice">Lagadministratör: ${escape(adminResult.data?.full_name || 'Ej utsedd')}</p></div>${isTeamAdmin?'<div class="card" id="teamRequests"><h3>Väntande medlemsansökningar</h3><div id="teamRequestsList"></div></div>':''}<h2 class="section-title">Spelare</h2><div class="player-grid" id="teamPlayers"></div>`;
     section.querySelector('#backToTeams').onclick = () => go('teams');
     if (isTeamAdmin) {
       const register = document.createElement('button');
       register.className = 'btn';
       register.textContent = 'Anmäl till cup';
       register.onclick = () => showCupRegistration([team]);
-      section.querySelector('#editTeamData').before(register);
+      const logoButton = document.createElement('button');
+      logoButton.className = 'btn light';
+      logoButton.textContent = 'Ändra laglogotyp';
+      logoButton.onclick = () => teamLogos.edit(team);
+      section.querySelector('#editTeamData').before(register,logoButton);
       section.querySelector('#editTeamData').onclick = () => showEditTeam(team);
       const reqs = requestsResult.data || [], host = section.querySelector('#teamRequestsList');
       if (!reqs.length) host.innerHTML = '<p class="notice">Inga väntande ansökningar.</p>';

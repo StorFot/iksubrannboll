@@ -39,12 +39,14 @@
       <p data-message role="status"></p>
       <footer>
         <button class="btn light" data-pause>Pausa</button>
-        <button class="btn light" data-skip>Visa alla</button>
+        <button class="btn light" data-skip>Visa resten av gruppen</button>
+        <button class="btn" data-continue hidden>Fortsätt</button>
         <button class="btn light" data-reset>Lotta om</button>
         <button class="btn" data-start>Starta lottningen</button>
         <button class="btn" data-save>Publicera grupper</button>
       </footer>`;
     const get = selector => dialog.querySelector(selector);
+    const proceed = get('[data-continue]');
     const select = get('select'), board = get('.lot-board'), progress = get('progress');
     const start = get('[data-start]'), save = get('[data-save]'), pause = get('[data-pause]');
     const skip = get('[data-skip]'), reset = get('[data-reset]'), close = get('[data-close]');
@@ -72,7 +74,9 @@
         else selected.delete(team.id);
         validate();
       };
-      label.append(box,team.requested_team_name);
+      label.append(box);
+      if (team.team_id) label.append(teamLogos.badge(team.team_id));
+      label.append(team.requested_team_name);
       get('.lot-seeds').append(label);
     }
     function validate() {
@@ -86,6 +90,7 @@
       start.hidden = mode !== 'ready';
       reset.hidden = mode !== 'done' || replay;
       save.hidden = mode !== 'done' || replay;
+      proceed.hidden = mode !== 'break';
       pause.hidden = skip.hidden = mode !== 'running';
       progress.hidden = mode === 'ready';
     }
@@ -103,6 +108,7 @@
     function addTeam({team,group}, animate) {
       const row = document.createElement('li');
       row.textContent = team.requested_team_name;
+      if (team.team_id) row.prepend(teamLogos.badge(team.team_id));
       if (animate) row.className = 'lot-new';
       columns.get(group).append(row);
     }
@@ -131,6 +137,7 @@
     }
     const name = get('[data-name]'), groupLabel = get('[data-group]');
     function clearSpotlight() {
+      stage.querySelector('team-logo')?.remove();
       board.querySelector('.spotlight')?.classList.remove('spotlight');
       stage.classList.remove('rolling','landed','celebrate');
     }
@@ -146,8 +153,10 @@
       if (index === order.length) return finish();
       clearSpotlight();
       const last = index === order.length - 1;
+      const group = order[index].group;
+      const lastInGroup = order[index+1]?.group !== group;
       get('[data-count]').textContent = last ? 'SISTA LAGET' : 'LAG ' + (index+1) + ' AV ' + order.length;
-      groupLabel.textContent = 'Lottar…';
+      groupLabel.textContent = group;
       stage.classList.add('rolling');
       function roll(step) {
         if (reduced || step === 10) return reveal();
@@ -157,9 +166,11 @@
       }
       function reveal() {
         name.textContent = order[index].team.requested_team_name;
-        groupLabel.textContent = 'Vilken grupp?';
+        const team = order[index].team;
+        if (team.team_id) stage.prepend(teamLogos.badge(team.team_id));
+        groupLabel.textContent = group;
         if (!reduced) name.animate([{opacity:.3,transform:'scale(.8)'},{opacity:1,transform:'scale(1.06)'},{transform:'none'}],{duration:430});
-        later(land, reduced ? 250 : last ? 1650 : 950);
+        later(land, reduced ? 250 : lastInGroup ? 1250 : 750);
       }
       function land() {
         const entry = order[index++];
@@ -169,10 +180,26 @@
         progress.value = index;
         addTeam(entry,true);
         columns.get(entry.group).parentElement.classList.add('spotlight');
-        later(next, last ? 2400 : 1850);
+        later(lastInGroup ? groupDone : next, last ? 2400 : 1550);
       }
       roll(0);
     }
+    function groupDone() {
+      controls('break');
+      clearSpotlight();
+      const completed = order[index-1].group;
+      columns.get(completed).parentElement.classList.add('spotlight');
+      get('[data-count]').textContent = index + ' AV ' + order.length + ' LAG';
+      name.textContent = completed + ' är klar!';
+      groupLabel.textContent = order[index] ? 'Nästa: ' + order[index].group : 'Alla grupper är klara';
+      proceed.focus();
+    }
+    proceed.onclick = () => {
+      if (proceed.hidden) return;
+      controls('running');
+      dialog.scrollTop = 0;
+      next();
+    };
     function celebrate() {
       if (reduced) return;
       stage.classList.add('celebrate');
@@ -194,6 +221,8 @@
       const others = shuffle(teams.filter(t => !selected.has(t.id)));
       const labels = shuffle(Array.from({length:count},(_,i) => 'Grupp '+String.fromCharCode(65+i)));
       order = [...seeded,...others].map((team,i) => ({team,group:replay ? team.group_name : labels[i%count]}));
+      // Separate assignment from presentation to keep seeded teams apart.
+      order.sort((a,b) => a.group.localeCompare(b.group,'sv',{numeric:true}));
       index = 0;
       for (const group of [...new Set(order.map(item=>item.group))].sort()) {
         const card = document.createElement('article');
@@ -229,8 +258,15 @@
       }
     };
     skip.onclick = () => {
-      while (index < order.length) addTeam(order[index++],false);
-      finish();
+      clearTimeout(timer);
+      stage.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+      paused = false;
+      pause.textContent = 'Pausa';
+      dialog.classList.remove('lot-paused');
+      const current = order[Math.max(0,index - (stage.classList.contains('landed') ? 1 : 0))].group;
+      while (order[index]?.group === current) addTeam(order[index++],false);
+      progress.value = index;
+      groupDone();
     };
     save.onclick = async () => {
       if (demo || saving || replay || index !== teams.length) return;
