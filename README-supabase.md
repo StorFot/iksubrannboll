@@ -25,3 +25,7 @@ Publish `index.html`, `supabase-auth.js`, `cup-data.js`, `team-data.js`, all SQL
 ## Current scope
 
 The cup application-to-playoff flow and team-to-player membership are stored in Supabase. News and attachments, profile images, and team logos still need database/storage tables before changes to those areas become shared or persistent.
+
+## Team choice at signup
+
+Apply `signup-teams.sql` after the team relations migration and before deploying the new signup form. The anonymous signup dropdown exposes only the names and IDs of non-archived teams with an approved administrator and fewer than 13 players. Email confirmation and account approval are both required before forwarding the choice. Existing teams receive a pending membership in the app. New teams follow the organizer review process and the creator gets team-specific administration on approval. If the selection is no longer available, the player can choose again under Min profil.

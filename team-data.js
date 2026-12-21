@@ -13,31 +13,99 @@
   const closeModal = () => modal.classList.remove('open');
   const notify = message => window.alert(message);
 
-  async function loadTeamData() {
-    if (!currentUserId()) return;
-    const { data, error } = await client.from('teams')
-      .select('id,name,team_admin_user_id,short_description,founded_year,home_town')
-      .order('name');
-    if (error) { console.error('Kunde inte läsa lag:', error.message); return; }
-    teams = data || [];
-    renderDirectory();
-    const [{ data: pendingMembership }, { data: activeMembership }] = await Promise.all([
-      client.from('team_memberships').select('team_id,status').eq('user_id', currentUserId()).eq('status','pending').maybeSingle(),
-      client.from('team_memberships').select('team_id,status').eq('user_id', currentUserId()).eq('status','approved').maybeSingle()
+  let activeTeamId = null;
+  let loadVersion = 0;
+  let loadedUser = '';
+  const playerReady = () => canCupAdmin() || (loadedUser === currentUserId() && !!activeTeamId);
+  window.requirePlayerTeam = () => {
+    if (playerReady()) return true;
+    go('myProfile');
+    return false;
+  };
+
+  function showAffiliation(active, pending, applications, failed = false) {
+    const heading = document.getElementById('profileTeamName');
+    const info = document.getElementById('affiliationInfo');
+    const actions = document.getElementById('affiliationActions');
+    actions.replaceChildren();
+    function button(text, handler, secondary = false) {
+      const btn = document.createElement('button');
+      btn.className = secondary ? 'btn light' : 'btn';
+      btn.textContent = text;
+      btn.onclick = handler;
+      actions.append(btn);
+    }
+    if (failed) {
+      heading.textContent = 'Kunde inte hämta ditt lag';
+      info.textContent = 'Kontrollera anslutningen och försök igen.';
+      button('Försök igen', () => loadTeamData());
+      return;
+    }
+    const notes = [];
+    if (active) {
+      heading.textContent = active.name;
+      notes.push(active.team_admin_user_id === currentUserId() ? 'Spelare och lagadministratör' : 'Spelare');
+      button('Visa Mitt lag →', () => go('myTeam'));
+    } else {
+      heading.textContent = canCupAdmin() ? 'Inget lag valt' : 'Du behöver ett lag';
+      notes.push(canCupAdmin() ? 'Som cup- eller superadministratör väljer du själv om du vill spela i ett lag.'
+        : 'Du behöver en godkänd lagplats för att anmäla lag till cuper och rapportera resultat.');
+    }
+    if (pending) {
+      notes.push((active ? 'Lagbyte till ' : 'Ansökan till ') + pending.name + ' väntar på godkännande.');
+    } else if (teams.some(t => t.id !== active?.id)) {
+      button(active ? 'Ansök om lagbyte' : 'Gå med i ett lag', showMembershipRequest, !!active);
+    }
+    if (applications.length) notes.push('Nya lag som väntar på godkännande: ' + applications.map(a => a.proposed_name).join(', ') + '.');
+    if (!active) button('Anmäl nytt lag', showNewTeamForm, !!teams.length);
+    if (pending || applications.length || !active) button('Uppdatera status', () => loadTeamData(), true);
+    info.textContent = notes.join('\n');
+  }
+
+  async function loadTeamData(onLogin = false) {
+    const user = currentUserId();
+    if (!user) return;
+    const version = ++loadVersion;
+    const [directory, memberships, applications] = await Promise.all([
+      client.from('teams').select('*').order('name'),
+      client.from('team_memberships').select('team_id,status').eq('user_id',user).in('status',['approved','pending']),
+      client.from('team_applications').select('proposed_name').eq('requested_by',user).eq('status','pending')
     ]);
-    const membership = pendingMembership || activeMembership;
-    const profileTeam = document.getElementById('profileTeamName');
-    if (profileTeam) profileTeam.textContent = membership?.status === 'pending'
-      ? 'Inväntar godkännande'
-      : (teams.find(team => team.id === membership?.team_id)?.name || 'Ej tilldelat');
+    if (user !== currentUserId() || version !== loadVersion) return;
+    loadedUser = user;
+    activeTeamId = null;
+    if (directory.error || memberships.error) {
+      showAffiliation(null,null,[],true);
+      if (onLogin && !canCupAdmin()) go('myProfile',false);
+      return;
+    }
+    teams = directory.data.filter(t => !t.archived_at);
+    const findTeam = status => teams.find(t => t.id === memberships.data.find(m => m.status === status)?.team_id);
+    const active = findTeam('approved');
+    const pending = findTeam('pending');
+    activeTeamId = active?.id || null;
+    renderDirectory();
+    showAffiliation(active, pending, applications.data || []);
     const routeTeam = new URLSearchParams(location.hash.slice(1)).get('team');
-    if (routeTeam && teams.some(team => team.id === routeTeam)) await openTeam(routeTeam);
+    if (onLogin && document.querySelector('#home.show')) {
+      if (!playerReady()) go('myProfile',false);
+      else if (routeTeam && teams.some(team => team.id === routeTeam)) await openTeam(routeTeam);
+      else if (active) go('myTeam');
+    }
   }
 
   function renderDirectory() {
     const section = document.getElementById('teams');
     if (!section) return;
     section.innerHTML = '<div class="eyebrow">Lagsida</div><h1 class="heading">Lag &amp; spelare</h1><p class="sub">Lag och spelarrelationer från föreningens databas.</p><div class="toolbar"><button class="btn light" id="applyTeam">Anmäl nytt lag</button><button class="btn light" id="requestTeamChange">Ansök om lagbyte</button></div><div id="teamDirectory" class="team-directory"></div>';
+    const managed = teams.filter(team => team.team_admin_user_id === currentUserId());
+    if (managed.length) {
+      const register = document.createElement('button');
+      register.className = 'btn';
+      register.textContent = 'Anmäl till cup';
+      register.onclick = () => showCupRegistration(managed);
+      section.querySelector('.toolbar').prepend(register);
+    }
     const directory = section.querySelector('#teamDirectory');
     if (!teams.length) directory.innerHTML = '<div class="card"><p>Inga lag finns registrerade ännu. Anmäl ett lag så kan huvudadministratören granska det.</p></div>';
     teams.forEach(team => {
@@ -64,6 +132,11 @@
     section.innerHTML = `<div class="eyebrow">Lagprofil</div><h1 class="heading">${escape(team.name)}</h1><p class="sub">${escape(team.home_town || 'Hemort saknas')} · Grundat ${escape(team.founded_year || '—')}</p><div class="toolbar"><button class="btn light" id="backToTeams">← Alla lag</button>${isTeamAdmin?'<button class="btn" id="editTeamData">Redigera laguppgifter</button>':''}<span class="pill">${(players||[]).length}/13 spelare</span></div><div class="card team-profile-card"><p>${escape(team.short_description || 'Laget har inte lagt till någon beskrivning ännu.')}</p><p class="notice">Lagadministratör: ${escape(adminResult.data?.full_name || 'Ej utsedd')}</p></div>${isTeamAdmin?'<div class="card" id="teamRequests"><h3>Väntande medlemsansökningar</h3><div id="teamRequestsList"></div></div>':''}<h2 class="section-title">Spelare</h2><div class="player-grid" id="teamPlayers"></div>`;
     section.querySelector('#backToTeams').onclick = () => go('teams');
     if (isTeamAdmin) {
+      const register = document.createElement('button');
+      register.className = 'btn';
+      register.textContent = 'Anmäl till cup';
+      register.onclick = () => showCupRegistration([team]);
+      section.querySelector('#editTeamData').before(register);
       section.querySelector('#editTeamData').onclick = () => showEditTeam(team);
       const reqs = requestsResult.data || [], host = section.querySelector('#teamRequestsList');
       if (!reqs.length) host.innerHTML = '<p class="notice">Inga väntande ansökningar.</p>';
@@ -88,9 +161,98 @@
     go('teamProfile');
   }
 
+  async function showCupRegistration(options) {
+    if (!window.requirePlayerTeam()) return;
+    openModal(`<h2>Anmäl till cup</h2>
+      <label class="field" for="registrationTeam">Lag</label>
+      <select id="registrationTeam" ${options.length === 1 ? 'disabled' : ''}>
+        ${options.map(t => `<option value="${escape(t.id)}">${escape(t.name)}</option>`).join('')}
+      </select>
+      <label class="field" for="registrationCup">Cup</label>
+      <select id="registrationCup" disabled><option>Hämtar cuper…</option></select>
+      <p role="status"></p>
+      <div class="modal-actions"><button class="btn light">Avbryt</button>
+      <button class="btn" disabled>Skicka anmälan</button></div>`);
+    const teamSelect = modalBody.querySelector('#registrationTeam');
+    const cupSelect = modalBody.querySelector('#registrationCup');
+    const status = modalBody.querySelector('[role=status]');
+    const [cancel, submit] = modalBody.querySelectorAll('button');
+    cancel.onclick = closeModal;
+    const selectedTeam = () => options.find(team => team.id === teamSelect.value);
+    try {
+      const {data: cups, error} = await client.from('cups').select('id,name,year,max_teams')
+        .eq('status','registration_open').order('year').order('name');
+      if (error) throw error;
+      if (!cups.length) {
+        cupSelect.replaceChildren(new Option('Inga öppna cuper'));
+        status.textContent = 'Ingen cup tar emot anmälningar just nu.';
+        return;
+      }
+      const {data: registrations, error: registrationError} = await client.from('cup_registrations')
+        .select('cup_id,team_id,requested_team_name,status')
+        .in('cup_id', cups.map(c => c.id)).in('status', ['pending','approved']);
+      if (registrationError) throw registrationError;
+
+      function renderChoices() {
+        const team = selectedTeam();
+        cupSelect.replaceChildren();
+        for (const cup of cups) {
+          const active = registrations.filter(r => r.cup_id === cup.id);
+          const existing = active.find(r => r.team_id === team.id ||
+            r.requested_team_name.trim().toLowerCase() === team.name.trim().toLowerCase());
+          const free = cup.max_teams - active.length;
+          const note = existing ? (existing.status === 'approved' ? 'Godkänd' : 'Inväntar beslut')
+            : free <= 0 ? 'Fulltecknad' : free === 1 ? '1 plats kvar' : free + ' platser kvar';
+          const option = new Option(`${cup.name} (${cup.year}) · ${note}`, cup.id);
+          option.disabled = !!existing || free <= 0;
+          cupSelect.add(option);
+        }
+        const first = [...cupSelect.options].findIndex(o => !o.disabled);
+        cupSelect.selectedIndex = Math.max(0, first);
+        cupSelect.disabled = submit.disabled = first < 0;
+        status.textContent = first < 0
+          ? 'Laget är redan anmält eller så är cupen full. ' + [...cupSelect.options].map(o => o.text).join(' • ')
+          : 'Arrangören granskar anmälan innan laget får en plats.';
+      }
+      teamSelect.onchange = renderChoices;
+      renderChoices();
+      submit.onclick = async () => {
+        if (submit.disabled) return;
+        const team = selectedTeam();
+        const cup = cups.find(c => c.id === cupSelect.value);
+        submit.disabled = teamSelect.disabled = cupSelect.disabled = true;
+        status.textContent = 'Skickar anmälan…';
+        try {
+          const {error} = await client.rpc('submit_cup_registration', {
+            target_cup_id: cup.id, requested_name: team.name
+          });
+          if (error) throw error;
+        } catch (error) {
+          const messages = {
+            'Registration is closed': 'Anmälan har stängt.',
+            'This cup has reached its team limit': 'Cupen är fulltecknad.',
+            'This team already has an active registration for this cup': 'Laget är redan anmält till cupen.'
+          };
+          status.textContent = messages[error.message] || 'Kunde inte skicka anmälan. ' + error.message;
+          teamSelect.disabled = options.length === 1;
+          submit.disabled = cupSelect.disabled = false;
+          return;
+        }
+        status.textContent = `${team.name} är anmält till ${cup.name} (${cup.year}). Inväntar arrangörens godkännande.`;
+        submit.remove();
+        cancel.textContent = 'Klar';
+        document.dispatchEvent(new CustomEvent('cup-registration-sent', {detail: cup.id}));
+      };
+    } catch (error) {
+      cupSelect.replaceChildren(new Option('Cuperna kunde inte hämtas'));
+      status.textContent = 'Försök igen om en stund. ' + error.message;
+    }
+  }
+
   function showMembershipRequest() {
-    if (!teams.length) return notify('Det finns inga lag att ansöka till än.');
-    openModal(`<h2>Ansök om lagmedlemskap</h2><p>Lagets administratör behöver godkänna din ansökan.</p><label class="field">Välj lag</label><select id="membershipTeam">${teams.map(t=>`<option value="${t.id}">${escape(t.name)}</option>`).join('')}</select><div id="teamFormError" class="auth-error"></div><div class="modal-actions"><button class="btn light" id="cancelTeamForm">Avbryt</button><button class="btn" id="sendMembershipRequest">Skicka ansökan</button></div>`);
+    const available = teams.filter(t => t.id !== activeTeamId);
+    if (!available.length) return notify('Det finns inga andra lag att ansöka till än.');
+    openModal(`<h2>Ansök om lagmedlemskap</h2><p>Lagets administratör behöver godkänna din ansökan.</p><label class="field">Välj lag</label><select id="membershipTeam">${available.map(t=>`<option value="${t.id}">${escape(t.name)}</option>`).join('')}</select><div id="teamFormError" class="auth-error"></div><div class="modal-actions"><button class="btn light" id="cancelTeamForm">Avbryt</button><button class="btn" id="sendMembershipRequest">Skicka ansökan</button></div>`);
     modalBody.querySelector('#cancelTeamForm').onclick=closeModal;
     modalBody.querySelector('#sendMembershipRequest').onclick=async()=>{
       const {error}=await client.rpc('request_team_membership',{target_team_id:modalBody.querySelector('#membershipTeam').value});
@@ -100,13 +262,13 @@
   }
 
   function showNewTeamForm() {
-    openModal('<h2>Anmäl nytt lag</h2><p>Huvudadministratören granskar ansökan. Vid godkännande blir du lagets administratör.</p><label class="field">Lagnamn</label><input id="newTeamName" maxlength="80"><label class="field">Kort beskrivning</label><textarea id="newTeamDescription" maxlength="500" rows="3"></textarea><label class="field">Hemort</label><input id="newTeamTown" maxlength="100"><label class="field">Vilket år bildades laget?</label><input id="newTeamYear" type="number" min="1900" max="${new Date().getFullYear()}"><div id="teamFormError" class="auth-error"></div><div class="modal-actions"><button class="btn light" id="cancelTeamForm">Avbryt</button><button class="btn" id="sendTeamApplication">Skicka ansökan</button></div>');
+    openModal('<h2>Anmäl nytt lag</h2><p>Du kan ansöka om flera lag med olika namn. Du blir administratör för varje godkänt lag, men spelar bara i ett. Om du redan spelar i ett lag behåller du din plats där.</p><label class="field">Lagnamn</label><input id="newTeamName" maxlength="80"><label class="field">Kort beskrivning</label><textarea id="newTeamDescription" maxlength="500" rows="3"></textarea><label class="field">Hemort</label><input id="newTeamTown" maxlength="100"><label class="field">Vilket år bildades laget?</label><input id="newTeamYear" type="number" min="1900" max="${new Date().getFullYear()}"><div id="teamFormError" class="auth-error"></div><div class="modal-actions"><button class="btn light" id="cancelTeamForm">Avbryt</button><button class="btn" id="sendTeamApplication">Skicka ansökan</button></div>');
     modalBody.querySelector('#cancelTeamForm').onclick=closeModal;
     modalBody.querySelector('#sendTeamApplication').onclick=async()=>{
       const year=modalBody.querySelector('#newTeamYear').value;
       const {error}=await client.rpc('submit_team_application',{proposed_name:modalBody.querySelector('#newTeamName').value.trim(),short_description:modalBody.querySelector('#newTeamDescription').value.trim(),founded_year:year?Number(year):null,home_town:modalBody.querySelector('#newTeamTown').value.trim()});
       if(error){modalBody.querySelector('#teamFormError').textContent=error.message;return;}
-      closeModal(); notify('Lagansökan skickad för granskning.');
+      closeModal(); await loadTeamData(); notify('Lagansökan skickad för granskning.');
     };
   }
 
@@ -127,9 +289,23 @@
     await loadTeamData(); await openTeam(teamId);
   }
 
+  window.showMyTeam = () => window.renderMyTeam({
+    client, currentUserId, canCupAdmin, escape, openTeam, showMembershipRequest,
+    register: team => showCupRegistration([team])
+  });
+  document.addEventListener('cup-registration-sent', () => {
+    if (document.querySelector('#myTeam.show')) window.showMyTeam();
+  });
   window.loadTeamData = loadTeamData;
   window.openTeam = openTeam;
   document.getElementById('requestTeamChange')?.addEventListener('click',showMembershipRequest);
   if (currentUserId()) loadTeamData();
-  client.auth.onAuthStateChange((_event, session)=>{ if(session?.user) setTimeout(loadTeamData,0); });
+  client.auth.onAuthStateChange(event => {
+    if (event === 'SIGNED_OUT') {
+      ++loadVersion;
+      teams = [];
+      loadedUser = '';
+      activeTeamId = null;
+    }
+  });
 })();

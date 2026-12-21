@@ -2,6 +2,11 @@
    database safety depends on the RLS policies in supabase-migration.sql. */
 const SUPABASE_URL = 'https://xxgklbjadngaezbqsage.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_jxg-IsKjl21M5n4Im5N5Lw_MHryjQgS';
+// Supabase consumes the fragment before INITIAL_SESSION and emits PASSWORD_RECOVERY later.
+const recoveryLink = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+const expiredLink = [location.search, location.hash.slice(1)].some(part =>
+  new URLSearchParams(part).get('error_code') === 'otp_expired');
+let recoveryInProgress = recoveryLink;
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
 });
@@ -9,7 +14,7 @@ window.teamSupabaseClient = supabaseClient;
 
 let activeProfile = null;
 let activeAuthUser = null;
-let recoveryInProgress = false;
+
 let loadingAuthUserId = '';
 window.teamAppContext = () => ({ userId: sessionUserId || '', role: sessionRole || 'member' });
 
@@ -45,6 +50,7 @@ function showSignedOut(message = '') {
   document.getElementById('authForm').reset();
   sessionEmail = '';
   sessionFullName = '';
+  document.getElementById('myTeam').replaceChildren();
   sessionUserId = '';
   sessionRole = 'member';
   activeProfile = null;
@@ -58,7 +64,7 @@ function profileInitials(name) {
 }
 
 async function enterAuthenticatedApp(user) {
-  if (!user || (activeAuthUser && activeAuthUser.id === user.id && document.body.classList.contains('logged-in'))) return;
+  if (recoveryInProgress || !user || (activeAuthUser && activeAuthUser.id === user.id && document.body.classList.contains('logged-in'))) return;
   if (loadingAuthUserId === user.id) return;
   loadingAuthUserId = user.id;
   const { data: profile, error } = await supabaseClient
@@ -67,6 +73,7 @@ async function enterAuthenticatedApp(user) {
     .eq('id', user.id)
     .single();
 
+  if (recoveryInProgress) return;
   if (error || !profile) {
     await supabaseClient.auth.signOut();
     showSignedOut('Kontot kunde inte hämtas. Kontrollera att databasmigreringen är installerad i Supabase.');
@@ -98,15 +105,17 @@ async function enterAuthenticatedApp(user) {
   document.getElementById('profileStyle').textContent = profile.batting_style || '—';
   document.getElementById('profileStartYear').textContent = profile.started_year || '—';
   document.getElementById('profileBio').textContent = 'Medlem i IKSU Brännboll.';
-  document.getElementById('profileTeamName').textContent = 'Ej tilldelat';
+  document.getElementById('profileTeamName').textContent = 'Hämtar lag…';
+  document.getElementById('affiliationInfo').textContent = '';
+  document.getElementById('affiliationActions').replaceChildren();
   document.querySelector('.person .details').textContent = sessionFullName;
   document.querySelector('.person .avatar').textContent = profileInitials(sessionFullName);
-  document.querySelector('.sidebottom .details:last-child').textContent = isCupAdmin
+  document.querySelector('.sidebottom > .details').textContent = isCupAdmin
     ? (sessionRole === 'super_admin' ? 'Huvudadministratör' : 'Cupadministratör')
     : 'Medlem';
   document.getElementById('crumb').textContent = 'Översikt';
   go('home');
-  if (typeof window.loadTeamData === 'function') await window.loadTeamData();
+  if (typeof window.loadTeamData === 'function') await window.loadTeamData(true);
   if (isCupAdmin) {
     await ensureSummerCups();
     await updateApprovals();
@@ -114,6 +123,53 @@ async function enterAuthenticatedApp(user) {
     await loadAuditLog();
   }
 }
+
+const signupMode = document.getElementById('signupMode');
+const signupTeam = document.getElementById('signupTeam');
+const signupName = document.getElementById('signupName');
+const signupHelp = document.getElementById('signupHelp');
+const signupRetry = document.getElementById('signupRetry');
+let signupTeams = null;
+let signupLoading = false;
+
+function renderSignupChoice() {
+  const join = signupMode.value === 'join';
+  const create = signupMode.value === 'create';
+  document.getElementById('signupJoin').hidden = !join;
+  document.getElementById('signupCreate').hidden = !create;
+  signupRetry.hidden = signupLoading || !!signupTeams;
+  if (signupLoading) signupHelp.textContent = 'Hämtar lag…';
+  else if (!signupTeams) signupHelp.textContent = 'Det gick inte att hämta lagvalen. Försök igen.';
+  else if (create) signupHelp.textContent = 'När arrangören godkänner laget blir du automatiskt spelare och lagadministratör.';
+  else if (join) signupHelp.textContent = signupTeams.length
+    ? 'När din e-post är verifierad och kontot godkänt får lagadministratören din ansökan i appen.'
+    : 'Inga lag med lagadministratör har lediga platser just nu. Du kan välja att starta ett nytt lag.';
+  else signupHelp.textContent = '';
+}
+
+async function loadSignupTeams() {
+  if (signupLoading) return;
+  signupLoading = true;
+  signupTeams = null;
+  signupTeam.disabled = true;
+  signupTeam.replaceChildren(new Option('Välj lag', ''));
+  renderSignupChoice();
+  try {
+    const {data,error} = await supabaseClient.rpc('signup_teams');
+    if (error) throw error;
+    signupTeams = data;
+    for (const team of data) signupTeam.add(new Option(team.name,team.id));
+  } catch {
+    signupTeams = null;
+  } finally {
+    signupLoading = false;
+    signupTeam.disabled = !signupTeams?.length;
+    renderSignupChoice();
+  }
+}
+signupMode.onchange = renderSignupChoice;
+signupRetry.onclick = loadSignupTeams;
+document.querySelector('[data-auth-mode="register"]').addEventListener('click',loadSignupTeams);
 
 document.getElementById('authForm').onsubmit = async event => {
   event.preventDefault();
@@ -131,22 +187,34 @@ document.getElementById('authForm').onsubmit = async event => {
         authScreenMessage('Fyll i namn, startår och slagstil för att skapa konto.');
         return;
       }
+      const mode = signupMode.value;
+      const selection = mode === 'join' ? signupTeam.value : signupName.value.trim();
+      if (!signupTeams) return authScreenMessage('Vänta tills lagvalen har hämtats eller försök igen.');
+      if (mode === 'join') {
+        if (!signupTeams.some(team => team.id === selection)) return authScreenMessage('Välj ett lag i listan.');
+      } else if (mode === 'create') {
+        if (selection.length < 2) return authScreenMessage('Skriv ett lagnamn med minst två tecken.');
+        if (signupTeams.some(team => team.name.trim().toLowerCase() === selection.toLowerCase()))
+          return authScreenMessage('Lagnamnet används redan. Välj ett annat namn eller gå med i laget.');
+      } else return authScreenMessage('Välj om du vill gå med i ett lag eller starta ett nytt.');
       const { error } = await supabaseClient.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: window.location.origin + window.location.pathname,
-          data: { full_name: fullName, started_year: startedYear, batting_style: battingStyle }
+          data: { full_name: fullName, started_year: startedYear, batting_style: battingStyle,
+            signup_team_mode: mode, signup_team_value: selection }
         }
       });
       if (error) throw error;
       document.getElementById('authForm').reset();
       document.getElementById('authEmail').value = email;
-      document.getElementById('registerFields').style.display = 'none';
-      authMode = 'login';
+      document.querySelector('[data-auth-mode="login"]').click();
+      renderSignupChoice();
       document.querySelectorAll('[data-auth-mode]').forEach(button => button.classList.toggle('active', button.dataset.authMode === 'login'));
       document.getElementById('authTitle').textContent = 'Kontrollera din e-post';
-      document.getElementById('authIntro').textContent = 'Öppna verifieringslänken i mejlet innan du loggar in. Kontot behöver också godkännas av en administratör.';
+      document.getElementById('authIntro').textContent = 'Öppna verifieringslänken i mejlet. När kontot godkänts skickas din ansökan till ' +
+        (mode === 'join' ? 'lagadministratören.' : 'arrangören för granskning av det nya laget.');
       document.getElementById('authSubmit').textContent = 'Logga in';
       authScreenMessage('Ett verifieringsmejl har skickats om adressen kan registreras. Du kan be om en ny länk nedan.', true);
       document.getElementById('resendVerification').style.display = 'inline-block';
@@ -189,24 +257,71 @@ document.getElementById('forgotPassword').onclick = async () => {
   authScreenMessage(error ? error.message : 'Om kontot finns skickas en länk för att välja ett nytt lösenord.', !error);
 };
 
-function showRecoveryForm() {
-  recoveryInProgress = true;
-  body.innerHTML = '<h2>Välj ett nytt lösenord</h2><p>Ange ett nytt lösenord för ditt konto.</p><label class=field>Nytt lösenord</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password"><label class=field>Bekräfta lösenord</label><input id="recoveryPasswordConfirm" type="password" minlength="8" autocomplete="new-password"><div id="recoveryError" class="auth-error"></div><div class=modal-actions><button class="btn save">Spara lösenord</button></div>';
+const recoveryExpired = 'Återställningslänken är ogiltig eller har gått ut. Ange din e-postadress och begär en ny länk via Glömt lösenord.';
+
+function endRecovery(message, success = false) {
+  recoveryInProgress = false;
+  modal.classList.remove('open');
+  body.replaceChildren();
+  showSignedOut();
+  authScreenMessage(message, success);
+}
+
+function showRecoveryForm(userId) {
+  body.innerHTML = `<h2>Välj ett nytt lösenord</h2>
+    <form id="resetForm">
+      <label class="field" for="recoveryPassword">Nytt lösenord (minst 8 tecken)</label>
+      <input id="recoveryPassword" type="password" autocomplete="new-password" required>
+      <label class="field" for="recoveryPasswordConfirm">Bekräfta lösenord</label>
+      <input id="recoveryPasswordConfirm" type="password" autocomplete="new-password" required>
+      <div id="recoveryError" role="alert" class="auth-error"></div>
+      <div class="modal-actions"><button type="button" class="btn light cancel">Avbryt</button>
+      <button class="btn save">Spara lösenord</button></div>
+    </form>`;
   modal.classList.add('open');
-  body.querySelector('.save').onclick = async () => {
-    const password = body.querySelector('#recoveryPassword').value;
-    const confirm = body.querySelector('#recoveryPasswordConfirm').value;
-    const errorEl = body.querySelector('#recoveryError');
-    if (password.length < 8 || password !== confirm) {
+  const form = body.querySelector('#resetForm');
+  const save = form.querySelector('.save');
+  const cancel = form.querySelector('.cancel');
+  const errorEl = form.querySelector('#recoveryError');
+  form.querySelector('input').focus();
+
+  async function finish(message, success) {
+    save.disabled = cancel.disabled = true;
+    try {
+      const {error} = await supabaseClient.auth.signOut({scope:'local'});
+      if (error) throw error;
+      endRecovery(message, success);
+    } catch {
+      errorEl.textContent = (success ? 'Lösenordet är ändrat. ' : '') + 'Kunde inte logga ut. Försök igen.';
+      cancel.textContent = 'Logga ut';
+      cancel.disabled = false;
+      cancel.onclick = () => finish(message, success);
+    }
+  }
+  cancel.onclick = () => finish('Återställningen avbröts.', false);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const password = form.querySelector('#recoveryPassword').value;
+    if (password.length < 8 || password !== form.querySelector('#recoveryPasswordConfirm').value) {
       errorEl.textContent = password.length < 8 ? 'Lösenordet behöver vara minst 8 tecken.' : 'Lösenorden stämmer inte överens.';
       return;
     }
-    const { error } = await supabaseClient.auth.updateUser({ password });
-    if (error) { errorEl.textContent = error.message; return; }
-    recoveryInProgress = false;
-    await supabaseClient.auth.signOut();
-    close();
-    showSignedOut('Lösenordet är ändrat. Logga in med ditt nya lösenord.');
+    save.disabled = cancel.disabled = true;
+    errorEl.textContent = '';
+    try {
+      const {data,error} = await supabaseClient.auth.getSession();
+      if (error || data.session?.user?.id !== userId) return endRecovery(recoveryExpired);
+      const result = await supabaseClient.auth.updateUser({password});
+      if (result.error) throw result.error;
+      return finish('Lösenordet är ändrat. Logga in med ditt nya lösenord.', true);
+    } catch (error) {
+      if (error.name === 'AuthSessionMissingError' || error.status === 401 || error.code === 'session_not_found')
+        return endRecovery(recoveryExpired);
+      errorEl.textContent = error.code === 'same_password' ? 'Välj ett annat lösenord än ditt nuvarande.' :
+        error.message || 'Kunde inte ändra lösenordet. Försök igen.';
+      save.disabled = cancel.disabled = false;
+    }
   };
 }
 
@@ -298,6 +413,33 @@ document.getElementById('editMyProfile').onclick = () => {
   };
 };
 
+let reviewingTeams = false;
+
+function addTeamSelection(teams, pendingTeams) {
+  const toolbar = document.createElement('div');
+  toolbar.className = 'approval-item';
+  toolbar.innerHTML = '<label class="team-choice"><input type="checkbox">Markera alla lag</label><button class="btn" disabled>Godkänn valda (0)</button>';
+  teams.append(toolbar);
+  const all = toolbar.querySelector('input');
+  const approve = toolbar.querySelector('button');
+  const choices = () => [...teams.querySelectorAll('input[data-application]')];
+  const selected = () => choices().filter(box => box.checked);
+  all.onchange = () => {
+    for (const box of choices()) box.checked = all.checked;
+  };
+  teams.onchange = () => {
+    const n = selected().length;
+    all.checked = n === choices().length;
+    all.indeterminate = n > 0 && !all.checked;
+    approve.disabled = !n;
+    approve.textContent = 'Godkänn valda (' + n + ')';
+  };
+  approve.onclick = () => {
+    const ids = new Set(selected().map(box => box.value));
+    return reviewTeams(pendingTeams.filter(team => ids.has(team.application_id)), 'approved');
+  };
+}
+
 updateApprovals = async () => {
   const list = document.getElementById('pendingUsersList');
   const teams = document.getElementById('pendingTeamsList');
@@ -333,18 +475,29 @@ updateApprovals = async () => {
       pendingTeams = teamData || [];
       teams.replaceChildren();
       if (!pendingTeams.length) teams.innerHTML = '<p class="notice">Inga nya lagansökningar väntar.</p>';
+      teams.onchange = null;
+      if (pendingTeams.length > 1) addTeamSelection(teams, pendingTeams);
       for (const application of pendingTeams) {
         const row = document.createElement('div'); row.className = 'approval-item';
         const info = document.createElement('div');
         const title = document.createElement('b'); title.textContent = application.proposed_name;
         const details = document.createElement('p');
         details.textContent = `${application.applicant_name || 'Namn saknas'} · ${application.applicant_email || ''} · ${application.home_town || 'Hemort saknas'}${application.short_description ? ' · ' + application.short_description : ''}`;
-        info.append(title, details);
+        if (pendingTeams.length > 1) {
+          const label = document.createElement('label');
+          label.className = 'team-choice';
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.dataset.application = '';
+          box.value = application.application_id;
+          label.append(box, title);
+          info.append(label, details);
+        } else info.append(title, details);
         const actions = document.createElement('div'); actions.className = 'approval-actions';
         const approve = document.createElement('button'); approve.className = 'btn'; approve.textContent = 'Godkänn lag';
         const reject = document.createElement('button'); reject.className = 'btn light'; reject.textContent = 'Avslå';
-        approve.onclick = () => setTeamApplicationDecision(application.application_id, 'approved');
-        reject.onclick = () => setTeamApplicationDecision(application.application_id, 'rejected');
+        approve.onclick = () => reviewTeams([application], 'approved');
+        reject.onclick = () => reviewTeams([application], 'rejected');
         actions.append(approve, reject); row.append(info, actions); teams.append(row);
       }
     }
@@ -352,14 +505,41 @@ updateApprovals = async () => {
   count.textContent = `${(data?.length || 0) + pendingTeams.length} ansökningar`;
 };
 
-async function setTeamApplicationDecision(applicationId, decision) {
-  const { error } = await supabaseClient.rpc('admin_review_team_application', {
-    target_application_id: applicationId, decision, review_note: null
-  });
-  if (error) { alert('Kunde inte spara beslutet: ' + error.message); return; }
-  await updateApprovals();
-  await loadAuditLog();
-  if (typeof window.loadTeamData === 'function') await window.loadTeamData();
+async function reviewTeams(applications, decision) {
+  if (reviewingTeams || !applications.length) return;
+  reviewingTeams = true;
+  const teams = document.getElementById('pendingTeamsList');
+  const controls = teams.querySelectorAll('input:enabled, button:enabled');
+  controls.forEach(control => control.disabled = true);
+  const status = document.createElement('p');
+  status.className = 'notice';
+  status.setAttribute('role', 'status');
+  teams.before(status);
+  teams.parentElement.querySelectorAll('[data-team-result]').forEach(node => node.remove());
+  status.dataset.teamResult = '';
+  status.textContent = 'Sparar beslut…';
+  const failures = [];
+  try {
+    for (const application of applications) {
+      try {
+        const { error } = await supabaseClient.rpc('admin_review_team_application', {
+          target_application_id: application.application_id, decision, review_note: null
+        });
+        if (error) throw error;
+      } catch (error) {
+        failures.push(application.proposed_name + ' – ' + error.message);
+      }
+    }
+    const action = decision === 'approved' ? 'Godkända' : 'Avslagna';
+    status.textContent = action + ' lag: ' + (applications.length - failures.length) + ' av ' + applications.length + '.';
+    if (failures.length) status.textContent += ' Kunde inte bekräfta beslut för ' + failures.join(', ');
+    await Promise.all([updateApprovals(), loadAuditLog(), window.loadTeamData?.()]);
+  } catch {
+    status.textContent += ' Ladda om sidan för att se aktuella uppgifter.';
+  } finally {
+    reviewingTeams = false;
+    controls.forEach(control => control.disabled = false);
+  }
 }
 
 async function setAccountApproval(userId, status) {
@@ -510,15 +690,19 @@ document.getElementById('publish').addEventListener('click', async () => {
 });
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
-  if (event === 'PASSWORD_RECOVERY') {
-    setTimeout(showRecoveryForm, 0);
-  } else if (event === 'SIGNED_OUT' && !recoveryInProgress) {
-    if (document.body.classList.contains('logged-in')) setTimeout(() => showSignedOut(), 0);
-  } else if (event === 'INITIAL_SESSION' && session?.user) {
-    setTimeout(() => enterAuthenticatedApp(session.user), 0);
+  if (event === 'PASSWORD_RECOVERY' && recoveryInProgress) {
+    if (session?.user?.id) showRecoveryForm(session.user.id);
+    else endRecovery(recoveryExpired);
+  } else if (event === 'SIGNED_OUT') {
+    if (recoveryInProgress && !body.querySelector('#resetForm .save:disabled')) endRecovery(recoveryExpired);
+    else if (!recoveryInProgress && document.body.classList.contains('logged-in')) showSignedOut();
+  } else if (event === 'INITIAL_SESSION') {
+    if (recoveryInProgress) {
+      if (!session?.user) endRecovery(recoveryExpired);
+    } else if (session?.user) {
+      setTimeout(() => enterAuthenticatedApp(session.user), 0);
+    } else if (expiredLink) {
+      authScreenMessage(recoveryExpired);
+    }
   }
-});
-
-supabaseClient.auth.getSession().then(({ data }) => {
-  if (data.session?.user) enterAuthenticatedApp(data.session.user);
 });

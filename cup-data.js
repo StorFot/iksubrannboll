@@ -29,10 +29,23 @@
       .cup-data-head{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:18px}.cup-data-cup-select{display:flex;align-items:center;gap:8px;font-size:12px;color:#77736e}.cup-data-cup-select select{max-width:250px}.cup-data-nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 20px}.cup-data-nav button{border:1px solid #e7e5e2;background:white;color:#6b6259;padding:9px 13px;border-radius:9px;font:600 12px 'DM Sans';cursor:pointer}.cup-data-nav button.active,.cup-data-nav button:hover{background:#d97532;border-color:#d97532;color:white}.cup-data-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px}.cup-data-card{background:#fff;border:1px solid #e7e5e2;border-radius:14px;padding:18px}.cup-data-card h3{margin:0 0 7px;font:600 18px 'Space Grotesk'}.cup-data-card p{color:#77736e;font-size:12px;line-height:1.55}.cup-data-card .cup-data-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.cup-data-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0 20px}.cup-data-kpi{padding:14px 16px;background:#fff;border:1px solid #e7e5e2;border-radius:12px}.cup-data-kpi b{display:block;font:600 22px 'Space Grotesk';color:#b85f27}.cup-data-kpi span{font-size:11px;color:#77736e}.cup-data-panel{margin:14px 0;background:#fff;border:1px solid #e7e5e2;border-radius:14px;padding:18px}.cup-data-panel h2{font:600 20px 'Space Grotesk';margin:0 0 13px}.cup-data-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #eff0ec}.cup-data-row:first-of-type{border-top:0}.cup-data-row strong{font-size:13px}.cup-data-row small{display:block;color:#77736e;margin-top:3px;font-size:11px}.cup-data-inline{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.cup-data-inline input,.cup-data-inline select,.cup-data-form input{border:1px solid #e7e5e2;border-radius:8px;padding:9px 10px;font:13px 'DM Sans';background:#fff;color:#292724}.cup-data-inline input[type=datetime-local]{max-width:205px}.cup-data-inline input[type=text]{max-width:120px}.cup-data-form{display:flex;gap:9px;flex-wrap:wrap;align-items:end}.cup-data-form label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#77736e}.cup-data-form input{min-width:220px}.cup-data-team{font-weight:600}.cup-data-score{font:600 16px 'Space Grotesk';white-space:nowrap}.cup-data-table-wrap{overflow:auto}.cup-data-table{width:100%;border-collapse:collapse;font-size:12px}.cup-data-table th,.cup-data-table td{text-align:left;padding:10px 8px;border-bottom:1px solid #eff0ec;white-space:nowrap}.cup-data-table th{color:#77736e;font-weight:600}.cup-data-table td:first-child{font-weight:700;color:#b85f27}.cup-data-bracket{display:flex;gap:12px;overflow:auto;padding:8px 0}.cup-data-round{min-width:205px;flex:1}.cup-data-round h3{font-size:12px;color:#a8511f}.cup-data-game{background:#fffaf6;border:1px solid #f0d7c3;border-left:3px solid #d97532;border-radius:9px;padding:10px;margin:9px 0;font-size:12px;min-height:60px}.cup-data-game small{display:block;color:#77736e;margin-top:4px}.cup-data-pill{display:inline-block;background:#f3f3f2;color:#665d53;padding:5px 8px;border-radius:14px;font-size:10px;font-weight:700}.cup-data-pill[data-state=approved],.cup-data-pill[data-state=confirmed],.cup-data-pill[data-state=complete]{background:#edf5ee;color:#356a42}.cup-data-pill[data-state=pending],.cup-data-pill[data-state=reported],.cup-data-pill[data-state=draft]{background:#fff0e4;color:#a8511f}.cup-data-muted{font-size:11px;color:#77736e}.cup-data-busy{opacity:.6;pointer-events:none}.cup-data-group-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.cup-data-group-drop{min-height:110px;padding:10px;border:1px dashed #e2a577;border-radius:10px;background:#fffaf6}.cup-data-group-drop.dragover{outline:2px solid #d97532;background:#fff0e4}.cup-data-group-drop h3{display:flex;justify-content:space-between;margin:0 0 7px;font:600 14px 'Space Grotesk';color:#a8511f}.cup-data-group-drop h3 small{font:11px 'DM Sans';color:#77736e}.cup-data-group-team{display:flex;gap:8px;align-items:center;margin:5px 0;padding:8px 9px;border:1px solid #e7e5e2;border-radius:8px;background:#fff;cursor:grab;font-size:12px}.cup-data-group-team span{color:#b85f27}.cup-data-group-team.dragging,.cup-data-playoff-slot.dragging{opacity:.45}.cup-data-match-editor{display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%;margin-top:7px}.cup-data-match-editor select,.cup-data-match-editor input{max-width:210px;border:1px solid #e7e5e2;border-radius:8px;padding:8px 9px;font:12px 'DM Sans';background:#fff;color:#292724}.cup-data-match-editor input[type=datetime-local]{max-width:205px}.cup-data-playoff-slot{display:block;margin:4px 0;padding:8px;border:1px solid #e7e5e2;border-radius:7px;background:#fff;font-size:11px}.cup-data-playoff-slot.editable{cursor:grab;border-style:dashed;border-color:#e2a577}.cup-data-playoff-slot.dragover{outline:2px solid #d97532;background:#fff0e4}@media(max-width:600px){.cup-data-row{align-items:flex-start;flex-direction:column}.cup-data-form input{min-width:100%}.cup-data-cup-select{width:100%}.cup-data-cup-select select{flex:1;max-width:none}}`;
     document.head.append(style);
   }
-  function route(id) {
-    if (typeof go === 'function') go(id);
-    document.querySelectorAll('.page').forEach(el => el.classList.toggle('show', el.id===id));
-    document.querySelectorAll('.nav button').forEach(el => el.classList.toggle('active', el.dataset.page===id));
+  function route(id) { go(id); }
+
+  function renderDraw() {
+    const root = document.getElementById('draw');
+    const registrations = state.registrations.filter(r => r.status === 'approved');
+    const groups = new Map();
+    for (const entry of registrations) {
+      const group = entry.group_name || 'Väntar på gruppindelning';
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(entry.requested_team_name);
+    }
+    const cards = [...groups].sort(([a],[b]) => a.localeCompare(b,'sv',{numeric:true}))
+      .map(([group,names]) => `<article class="cup-data-card"><h3>${esc(group)}</h3>
+        <ul>${names.map(name => `<li>${esc(name)}</li>`).join('')}</ul></article>`).join('');
+    root.innerHTML = cupHeader('Lottning & grupper','Här visas godkända lag och deras grupper i den valda cupen.') +
+      (cards ? `<div class="cup-data-grid">${cards}</div>` : empty('Inga lag är godkända för den här cupen ännu.')) +
+      '<button class="btn light" data-route="matches">Visa spelschema →</button>';
   }
   function renderHome() {
     const root=document.getElementById('home'); if(!root) return;
@@ -131,7 +144,7 @@
     if(failure){msg('Kunde inte läsa cupdata. Kontrollera att cup-flow-migration.sql är körd och att RLS-policyn tillåter åtkomst. '+failure.error.message,'error');return;}
     state.registrations=registrations.data||[];state.matches=matches.data||[];state.standings=standings.data||[];state.advancement=advancement.data||[];state.teams=new Map((teams.data||[]).map(t=>[t.id,t]));state.reports=reports.data||[];
   }
-  function renderAll(){renderHome();renderCups();renderMatches();renderTables();if(isAdmin())renderAdmin();}
+  function renderAll(){renderHome();renderCups();renderDraw();renderMatches();renderTables();if(isAdmin()){renderAdmin();window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}}
   async function refresh(){await loadSelectedCup();renderAll();}
   async function withBusy(button, fn){if(state.busy)return;state.busy=true;button?.classList.add('cup-data-busy');try{await fn();}catch(e){msg(e?.message||'Åtgärden misslyckades.','error');}finally{state.busy=false;button?.classList.remove('cup-data-busy');}}
   function scoreDialog(matchId){
@@ -154,7 +167,7 @@
     const button=event.target.closest('[data-action]');if(!button)return;
     const action=button.dataset.action;
     if(action==='choose-cup'){state.cupId=button.dataset.cup;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();renderAll();return;}
-    if(action==='report'){scoreDialog(button.dataset.match);return;}
+    if(action==='report'){if(!window.requirePlayerTeam())return;scoreDialog(button.dataset.match);return;}
     if(action==='close-score'){button.closest('.modalback')?.remove();return;}
     if(action==='set-cup-status'){await withBusy(button,async()=>{const {error}=await supabaseClient.from('cups').update({status:button.dataset.status,updated_at:new Date().toISOString()}).eq('id',state.cupId);if(error)throw error;msg('Cupstatus sparad.','success');await loadCupData();});return;}
     if(action==='review-registration'){
@@ -232,6 +245,7 @@
     const form=event.target.closest('[data-form]');if(!form)return;event.preventDefault();
     const data=new FormData(form);const type=form.dataset.form;
     if(type==='registration'){
+      if(!window.requirePlayerTeam())return;
       await withBusy(form.querySelector('button'),async()=>{const {error}=await supabaseClient.rpc('submit_cup_registration',{target_cup_id:state.cupId,requested_name:String(data.get('team_name')||'').trim()});if(error)throw error;form.reset();msg('Anmälan är inskickad och inväntar godkännande.','success');await refresh();});
     }else if(type==='score'){
       const err=form.querySelector('.auth-error');const home=Number(data.get('home')),away=Number(data.get('away'));
@@ -247,15 +261,27 @@
     if(typeof supabaseClient==='undefined')return;
     installStyles();
     state.cupId=sessionStorage.getItem('iksub-cup-id')||'';
-    const {data}=await supabaseClient.auth.getSession();
-    if(data.session?.user){state.userId=data.session.user.id;const {data:p}=await supabaseClient.from('user_profiles').select('role,approval_status').eq('id',state.userId).maybeSingle();if(p?.approval_status==='approved')state.role=p.role||'member';await loadCupData();}
-    supabaseClient.auth.onAuthStateChange(async(_event,session)=>{
-      state.userId=session?.user?.id||'';state.role='member';
-      if(!state.userId){state.cups=[];state.cupId='';renderAll();return;}
-      const {data:p}=await supabaseClient.from('user_profiles').select('role,approval_status').eq('id',state.userId).maybeSingle();
-      if(p?.approval_status==='approved')state.role=p.role||'member';
-      await loadCupData();
+    supabaseClient.auth.onAuthStateChange((event,session)=>{
+      if (recoveryInProgress || event === 'PASSWORD_RECOVERY') return;
+      if (!session?.user) {
+        state.userId='';state.role='member';state.cups=[];state.cupId='';
+        return;
+      }
+      if (!['INITIAL_SESSION','SIGNED_IN','USER_UPDATED'].includes(event)) return;
+      const id=session.user.id;
+      state.userId=id;
+      // Run queries after Supabase releases its auth lock.
+      setTimeout(async()=>{
+        if (recoveryInProgress || state.userId !== id) return;
+        const {data:p}=await supabaseClient.from('user_profiles').select('role,approval_status').eq('id',id).maybeSingle();
+        if (state.userId !== id || p?.approval_status !== 'approved') return;
+        state.role=p.role||'member';
+        await loadCupData();
+      },0);
     });
   }
+  document.addEventListener('cup-registration-sent', event => {
+    if (event.detail === state.cupId) refresh().catch(error => msg(error.message, 'error'));
+  });
   initialize();
 })();

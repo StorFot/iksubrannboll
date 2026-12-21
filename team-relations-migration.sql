@@ -45,8 +45,9 @@ create table if not exists public.team_applications (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create unique index if not exists team_applications_one_pending_per_requester
-  on public.team_applications(requested_by) where status = 'pending';
+create unique index if not exists team_applications_pending_requester_name
+  on public.team_applications(requested_by, lower(trim(proposed_name))) where status = 'pending';
+drop index if exists public.team_applications_one_pending_per_requester;
 
 alter table public.team_memberships enable row level security;
 alter table public.team_applications enable row level security;
@@ -155,7 +156,7 @@ begin
       where user_id = membership_row.user_id and status = 'approved';
   end if;
   update public.team_memberships set status = decision, decided_by = (select auth.uid()),
-    decided_at = now(), review_note = nullif(trim(review_note), ''), updated_at = now()
+    decided_at = now(), review_note = nullif(trim(admin_review_team_membership.review_note), ''), updated_at = now()
     where id = target_membership_id;
 end;
 $$;
@@ -222,7 +223,7 @@ begin
     values(trim(proposed_name), nullif(trim(coalesce(short_description,'')),''), founded_year,
       nullif(trim(coalesce(home_town,'')),''), (select auth.uid())) returning id into new_id;
   return new_id;
-exception when unique_violation then raise exception 'A team application is already waiting for review';
+exception when unique_violation then raise exception 'Du har redan en väntande ansökan för det här lagnamnet.';
 end;
 $$;
 revoke all on function public.submit_team_application(text, text, smallint, text) from public;
@@ -254,18 +255,13 @@ begin
       values(application_row.proposed_name, application_row.short_description,
         application_row.founded_year, application_row.home_town, application_row.requested_by)
       returning id into created_team_id;
-    update public.teams set team_admin_user_id = null, updated_at = now()
-      where team_admin_user_id = application_row.requested_by and id <> created_team_id;
-    update public.team_memberships set status = 'left', updated_at = now()
-      where user_id = application_row.requested_by and status = 'approved';
-    update public.team_memberships set status = 'rejected', decided_by = (select auth.uid()),
-      decided_at = now(), review_note = 'Replaced by approved team application', updated_at = now()
-      where user_id = application_row.requested_by and status = 'pending';
+    -- A creator can manage several teams but only play for one.
     insert into public.team_memberships(team_id, user_id, status, requested_by, decided_by, decided_at)
-      values(created_team_id, application_row.requested_by, 'approved', application_row.requested_by, (select auth.uid()), now());
+      values(created_team_id, application_row.requested_by, 'approved', application_row.requested_by, (select auth.uid()), now())
+      on conflict (user_id) where status = 'approved' do nothing;
   end if;
   update public.team_applications set status = decision, team_id = created_team_id,
-    decided_by = (select auth.uid()), decided_at = now(), review_note = nullif(trim(review_note), ''), updated_at = now()
+    decided_by = (select auth.uid()), decided_at = now(), review_note = nullif(trim(admin_review_team_application.review_note), ''), updated_at = now()
     where id = target_application_id;
   return created_team_id;
 end;

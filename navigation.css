@@ -1,0 +1,57 @@
+.shell{--menu-accent:#f36b21;--menu-text:#232631;background:#f8f9fb;align-items:flex-start}
+#sidebar{width:266px;height:100vh;height:100dvh;position:sticky;top:0;overflow-y:auto;overscroll-behavior:contain;background:white;padding:0 18px 20px;border-right:1px solid #eceef1;color:var(--menu-text);scrollbar-width:thin}
+#sidebar .brand{padding:18px 12px 24px;justify-content:space-between}
+#sidebar .brand img{height:68px;width:auto;object-fit:contain}
+#sidebar .nav{display:grid;gap:7px;padding-bottom:24px}
+#sidebar summary,#sidebar .nav>button{display:flex;align-items:center;justify-content:flex-start;gap:13px;font:700 15px 'DM Sans',sans-serif;list-style:none;padding:6px;border-radius:12px;cursor:pointer;color:var(--menu-text);background:white}
+#sidebar summary::-webkit-details-marker{display:none}
+#sidebar summary::after{content:"";width:6px;height:6px;border:solid #777e88;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin:0 10px 4px auto}
+#sidebar details[open] summary::after{transform:rotate(225deg);margin-bottom:-3px}
+#sidebar .tile{width:40px;height:40px;display:grid;place-items:center;background:#f5f6f8;border-radius:11px;color:#737b88}
+#sidebar svg,#openMenu svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#sidebar :is(.active,details:has(.active) summary) .tile{background:var(--menu-accent);color:white;box-shadow:0 5px 12px #f36b2138}
+#sidebar summary:hover,#sidebar .nav>button:hover{background:#fff6ee}
+#sidebar .subnav{position:relative;margin:4px 0 7px 26px;padding-left:17px;border-left:1px solid #ebedf0}
+#sidebar .subnav button{position:relative;justify-content:flex-start;text-align:left;padding:10px 7px 10px 12px;color:#565e6c;font:500 14px/1.35 "DM Sans",sans-serif;background:none}
+#sidebar .subnav button:is(:hover,.active){background:#fff3e8;color:#ad420c}
+#sidebar .subnav button.active{font-weight:700}
+#sidebar .subnav button.active::before{content:"";position:absolute;left:-20px;width:5px;height:18px;background:var(--menu-accent);border-radius:8px}
+#sidebar .sidebottom{border-color:#eceef1;padding:20px 6px 0}
+#sidebar .person{background:none;border:0;text-align:left;color:var(--menu-text);width:100%;margin:0;font:700 14px 'DM Sans',sans-serif;cursor:pointer;padding:0}
+#sidebar .details{display:block;overflow-wrap:anywhere}
+#sidebar .sidebottom>.details{margin:-7px 0 0 52px;color:#717784}
+#sidebar .avatar{background:#fff0e3;color:#b34812;border-radius:12px;flex:none;width:42px;height:42px}
+.shell .main{flex:1;min-width:0;padding-top:0;margin-block:0}
+.shell .main .top{background:white;margin:0 -42px 28px;padding:17px 42px;min-height:76px;border-bottom:1px solid #eceef1;gap:14px;flex-wrap:nowrap}
+.crumb{display:flex;align-items:center;gap:10px}
+#crumb{font:700 18px 'Space Grotesk',sans-serif;color:var(--menu-text)}
+#category:not(:empty)::after{content:"/";margin-left:10px;color:#aab0b9}
+#category:empty{display:none}
+.topright{margin-left:auto;flex:none}
+#closeMenu,#openMenu{display:none;background:none;border:0;color:#be4d15;cursor:pointer;padding:8px}
+#openMenu svg{width:25px;height:25px}
+.contact-card{max-width:640px;margin-top:24px;line-height:1.65}
+.contact-card h2{margin:0;font:700 22px 'Space Grotesk',sans-serif}
+#draw ul{list-style:none;margin:0;padding:0;overflow-wrap:anywhere}
+#draw li{padding:12px 0;border-top:1px solid var(--line)}
+#draw h3{border-left:4px solid var(--menu-accent);padding-left:12px}
+#sidebar :focus-visible,#openMenu:focus-visible{outline:3px solid #b44712;outline-offset:2px}
+@media(max-width:900px){
+  #sidebar{display:none;position:fixed;inset:0 auto 0 0;width:min(320px,89vw);z-index:51}
+  #sidebar.expanded{display:flex}
+  #sidebar .subnav button{min-height:44px;font-size:14px}
+  #menuShade:not([hidden]){display:block;position:fixed;inset:0;background:#17203166;z-index:50;border:0}
+  .drawer-open{overflow:hidden}
+  #closeMenu,#openMenu{display:grid;place-items:center;font-size:28px}
+  .shell .main .top{margin:0 -24px 24px;padding:10px 20px}
+  #category,.topright .season{display:none}
+  .crumb{min-width:0}
+}
+@media(max-width:600px){
+  .shell .main .top{margin:0 -14px 20px;padding:8px 12px 8px 6px;min-height:62px;gap:6px}
+  #crumb{font-size:16px}
+  #logoutBtn{padding:8px 10px}
+}
+
+.shell :is(.heading,.btn,.logout,#crumb,#draw h3){font-family:"Space Grotesk","DM Sans",sans-serif}
+#draw>.btn{margin-top:16px}
