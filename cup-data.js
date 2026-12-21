@@ -33,10 +33,17 @@
 
   function addDrawControls(root) {
     const cup = activeCup();
+    const demo = document.createElement('button');
+    demo.className = 'btn light';
+    demo.textContent = 'Prova demolottning';
+    demo.onclick = window.openDemoDraw;
+    const tools = document.createElement('div');
+    tools.className = 'lot-tools';
+    tools.append(demo);
+    root.querySelector('.cup-data-head').after(tools);
     if (!cup) return;
     const teams = state.registrations.filter(r => r.status === 'approved');
-    const box = document.createElement('div');
-    box.className = 'lot-tools';
+    const box = document.createDocumentFragment();
     const schedule = state.matches.some(m => m.phase === 'group');
     const locked = ['complete','cancelled'].includes(cup.status) ||
       state.matches.some(m => m.phase !== 'group' || m.result_status !== 'pending' || m.home_score != null || m.away_score != null) ||
@@ -62,7 +69,7 @@
       else button('Lotta grupper', false);
     }
     if (teams.length >= 2 && teams.every(t => t.group_name)) button('Spela upp gruppindelningen',true);
-    if (box.childNodes.length) root.querySelector('.cup-data-head').after(box);
+    tools.prepend(box);
   }
 
   function renderDraw() {

@@ -8,7 +8,17 @@
     return list;
   }
 
-  window.openCupDraw = ({cup, teams, schedule, publish, replay}) => {
+  window.openDemoDraw = () => {
+    const names = [
+      'Björkarna', 'Norrsken', 'Slagugglorna', 'Älvvind', 'Raketgänget', 'Röda rävarna',
+      'Fyrklövern', 'Brännbollarna', 'Skogsstjärnorna', 'Midnattssol', 'Humlorna',
+      'Blixtarna', 'Kustkastarna', 'Vildvittrorna', 'Varvlöparna', 'Sommarslaget'
+    ];
+    const teams = names.map((requested_team_name, i) => ({id:'demo-'+i, requested_team_name}));
+    window.openCupDraw({teams, demo:true});
+  };
+
+  window.openCupDraw = ({cup, teams, schedule, publish, replay = false, demo = false}) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'lottery';
     dialog.setAttribute('aria-label','Grupplottning');
@@ -44,7 +54,12 @@
     const selected = new Set();
     const columns = new Map();
     let order = [], index = 0, timer, saving = false;
-    get('h2').textContent = cup.name + ' · ' + cup.year;
+    get('h2').textContent = demo ? 'Demolottning · 16 fiktiva lag' : cup.name + ' · ' + cup.year;
+    if (demo) {
+      get('[data-settings] p').textContent = 'Prova lottningen med exempellag. Inget sparas och inga riktiga cuper påverkas.';
+      start.textContent = 'Starta demolottning';
+      save.remove();
+    }
     progress.max = teams.length;
     for (let n=1; n<=maximum; n++) select.add(new Option(String(n),n));
     select.value = String(Math.min(4, Math.max(2,Math.ceil(teams.length / 5)), maximum));
@@ -78,7 +93,7 @@
       controls('ready');
       board.replaceChildren();
       columns.clear();
-      get('[data-count]').textContent = teams.length + ' GODKÄNDA LAG';
+      get('[data-count]').textContent = teams.length + (demo ? ' EXEMPELLAG' : ' GODKÄNDA LAG');
       get('[data-name]').textContent = 'Redo för lottning?';
       get('[data-group]').textContent = 'Förhandsvisning';
       validate();
@@ -96,7 +111,7 @@
       get('[data-count]').textContent = order.length + ' AV ' + order.length + ' LAG';
       get('[data-name]').textContent = 'Lottningen är klar!';
       get('[data-group]').textContent = replay ? 'Publicerade grupper' : 'Förhandsvisning';
-      message.textContent = replay ? '' : schedule
+      message.textContent = demo ? 'Demon är klar. Inget har sparats.' : replay ? '' : schedule
         ? 'Vid publicering byggs gruppschemat om. Matchtider och planer behöver anges igen.'
         : 'Grupperna visas för spelarna när du publicerar.';
     }
@@ -152,7 +167,7 @@
       finish();
     };
     save.onclick = async () => {
-      if (saving || replay || index !== teams.length) return;
+      if (demo || saving || replay || index !== teams.length) return;
       if (schedule && !confirm('Bygg om gruppschemat och ta bort tidigare matchtider och planer?')) return;
       saving = close.disabled = reset.disabled = save.disabled = true;
       message.textContent = 'Publicerar…';
