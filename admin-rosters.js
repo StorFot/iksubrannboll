@@ -39,7 +39,7 @@
           const row = document.createElement('div');
           row.className = 'cup-data-row';
           const name = document.createElement('span');
-          name.textContent = (player.name || 'Namn saknas') + (player.admin ? ' · Lagadministratör' : '');
+          name.append(teamLogos.badge(team.id), (player.name || 'Namn saknas') + (player.admin ? ' · Lagadministratör' : ''));
           row.append(name,action('Ta bort spelare', () => change(team, 'remove', player)));
           group.append(row);
         }

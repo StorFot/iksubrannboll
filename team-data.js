@@ -62,6 +62,14 @@
     info.textContent = notes.join('\n');
   }
 
+  function showPlayerTeamLogo(teamId) {
+    document.querySelectorAll('[data-player-team]').forEach(logo => {
+      const updated = teamLogos.badge(teamId || '');
+      updated.setAttribute('data-player-team', '');
+      logo.replaceWith(updated);
+    });
+  }
+
   async function loadTeamData(onLogin = false) {
     const user = currentUserId();
     if (!user) return;
@@ -75,6 +83,7 @@
     loadedUser = user;
     activeTeamId = null;
     if (directory.error || memberships.error) {
+      showPlayerTeamLogo(null);
       showAffiliation(null,null,[],true);
       if (onLogin && !canCupAdmin()) go('myProfile',false);
       return;
@@ -84,6 +93,7 @@
     const active = findTeam('approved');
     const pending = findTeam('pending');
     activeTeamId = active?.id || null;
+    showPlayerTeamLogo(activeTeamId);
     renderDirectory();
     showAffiliation(active, pending, applications.data || []);
     const routeTeam = new URLSearchParams(location.hash.slice(1)).get('team');
@@ -159,7 +169,7 @@
     (players||[]).forEach(player => {
       const card=document.createElement('article'); card.className='player-card';
       const initials=(player.full_name||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
-      card.innerHTML=`<div class="player-avatar">${escape(initials)}</div><div><b>${escape(player.full_name)}</b><small>${escape(player.batting_style||'Slagstil saknas')} · Började ${escape(player.started_year||'—')}</small></div>`;
+      card.innerHTML=`<div class="player-avatar">${escape(initials)}</div><div><b>${teamLogos.html(team.id)}${escape(player.full_name)}</b><small>${escape(player.batting_style||'Slagstil saknas')} · Började ${escape(player.started_year||'—')}</small></div>`;
       list.append(card);
     });
     go('teamProfile');
@@ -310,6 +320,7 @@
       teams = [];
       loadedUser = '';
       activeTeamId = null;
+      showPlayerTeamLogo(null);
     }
   });
 })();

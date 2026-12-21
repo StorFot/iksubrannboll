@@ -108,7 +108,7 @@ async function enterAuthenticatedApp(user) {
   document.getElementById('profileTeamName').textContent = 'Hämtar lag…';
   document.getElementById('affiliationInfo').textContent = '';
   document.getElementById('affiliationActions').replaceChildren();
-  document.querySelector('.person .details').textContent = sessionFullName;
+  document.getElementById('sideProfileName').textContent = sessionFullName;
   document.querySelector('.person .avatar').textContent = profileInitials(sessionFullName);
   document.querySelector('.sidebottom > .details').textContent = isCupAdmin
     ? (sessionRole === 'super_admin' ? 'Huvudadministratör' : 'Cupadministratör')
@@ -378,7 +378,7 @@ document.getElementById('profileNameBtn').onclick = () => {
     sessionFullName = name;
     activeProfile.full_name = name;
     document.getElementById('profileName').textContent = name;
-    document.querySelector('.person .details').textContent = name;
+    document.getElementById('sideProfileName').textContent = name;
     document.querySelector('.person .avatar').textContent = profileInitials(name);
     body.innerHTML = '<h2>Namn uppdaterat</h2><p>Ditt fullständiga namn har ändrats.</p><div class=modal-actions><button class="btn save">Klart</button></div>';
     body.querySelector('.save').onclick = close;
@@ -405,7 +405,7 @@ document.getElementById('editMyProfile').onclick = () => {
     activeProfile = { ...activeProfile, full_name, batting_style, started_year };
     sessionFullName = full_name;
     document.getElementById('profileName').textContent = full_name;
-    document.querySelector('.person .details').textContent = full_name;
+    document.getElementById('sideProfileName').textContent = full_name;
     document.querySelector('.person .avatar').textContent = profileInitials(full_name);
     document.getElementById('profileStyle').textContent = batting_style;
     document.getElementById('profileStartYear').textContent = started_year;
