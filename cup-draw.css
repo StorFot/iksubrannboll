@@ -20,5 +20,47 @@
 .lot-board li{padding:9px 0;border-top:1px solid #dedfe3;font-size:14px}
 .lottery footer{position:sticky;bottom:-1px;background:white;padding:12px 0;justify-content:flex-end}
 .lot-tools{margin:0 0 18px}
-@media(prefers-reduced-motion:no-preference){.lot-new{animation:lot-in .4s .8s backwards}@keyframes lot-in{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}}
 @media(max-width:540px){.lot-stage{padding:15px}.lottery footer .btn{white-space:normal;flex:1}.lot-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lot-view{display:flex;gap:8px;align-items:center}
+.lottery .btn{font-family:'DM Sans',sans-serif}
+.lottery.lot-wide{width:100vw;max-width:none;height:100dvh;max-height:none;box-sizing:border-box;border-radius:0;padding:clamp(16px,2.4vw,48px);background:#fafafa}
+.lot-wide .lot-stage{min-height:clamp(235px,37vh,540px)}
+.lot-wide .lot-stage strong{font-size:clamp(30px,5vw,100px)}
+.lot-wide .lot-stage span{font-size:clamp(18px,2vw,40px)}
+.lot-wide .lot-ball{width:clamp(62px,13vw,235px)}
+.lot-wide .lot-board{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+.lot-wide .lot-board article{background:white}
+.lot-wide .lot-board li,.lot-wide .btn,.lot-wide .lot-stage small{font-size:clamp(15px,1.3vw,26px)}
+.lot-wide footer{background:#fafafa}
+.lot-stage{position:relative;isolation:isolate;gap:7%;padding:28px 8%;background:radial-gradient(ellipse at 16% 105%,#fb7025 0%,transparent 46%),linear-gradient(112deg,#441942,#14132e 60%,#271747)}
+.lot-stage::before,.lot-stage::after{content:'';position:absolute;z-index:-1;pointer-events:none}
+.lot-stage::before{inset:0;background:conic-gradient(from 147deg at 85% -25%,transparent,#ffffff17 7deg,transparent 23deg,#ffffff0e 30deg,transparent 44deg),repeating-radial-gradient(circle at 15% 50%,transparent 0 42px,#ffffff0d 43px 44px)}
+.lot-stage::after{right:4%;top:7%;width:17%;height:15px;background:radial-gradient(circle,#ffe1b4 1px,transparent 2px) 0 0/9px 8px;opacity:.65}
+.lot-stage>div:last-of-type{min-width:0;flex:1}
+.lot-stage small{color:#ffd39e}
+.lot-stage strong{letter-spacing:-.035em;font-weight:800;line-height:1.15}
+.lot-stage span{background:#ffffff17;color:#fff;border:1px solid #fff4}
+.lot-stage:is(.landed,.celebrate) span{background:#ffcf56;color:#391b18;border-color:#ffc941}
+.lot-stage i{position:absolute;top:-16px;width:7px;height:13px;border-radius:2px;pointer-events:none}
+.lot-ball{box-shadow:inset -12px -14px 18px #53580654,0 12px 16px #30102552,0 0 38px #ffbf4080}
+.lot-board article{border:2px solid transparent}
+.lot-board .spotlight{border-color:#f4762e;background:#fff4ea;box-shadow:0 6px 15px #f4762e25}
+.lot-board .spotlight li:last-child{font-weight:bold;color:#a43400}
+.lottery footer{z-index:2}
+.lottery.lot-paused *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:no-preference){
+ .rolling .lot-ball{animation:lot-spin .68s linear infinite}
+ .landed .lot-ball,.celebrate .lot-ball{animation:lot-bounce .58s ease-out}
+ .landed [data-group],.lot-new,.celebrate [data-name]{animation:lot-pop .46s cubic-bezier(.15,.83,.3,1.35)}
+ @keyframes lot-spin{0%{transform:translateY(0) rotate(25deg)}50%{transform:translateY(-13px) rotate(205deg)}100%{transform:translateY(0) rotate(385deg)}}
+ @keyframes lot-bounce{0%{transform:translateY(-28px) rotate(-60deg)}50%{transform:translateY(5px) scale(1.09,.92)}80%{transform:translateY(-5px)}}
+ @keyframes lot-pop{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:none}}
+}
+@media(max-width:600px){
+ .lottery .lot-stage{padding:18px 14px;gap:14px}
+ .lot-wide .lot-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lottery .lot-view{margin-left:auto}
+ .lottery .lot-view .btn{padding:9px 12px;font-size:13px}
+ .lottery .lot-board article{padding:6px 10px}
+ .lottery header{gap:4px}
+}

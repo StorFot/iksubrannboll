@@ -24,7 +24,7 @@
     dialog.setAttribute('aria-label','Grupplottning');
     dialog.innerHTML = `
       <header><div><small>IKSU · GRUPPLOTTNING</small><h2></h2></div>
-        <button class="btn light" data-close>Stäng</button></header>
+        <div class="lot-view"><button class="btn light" data-screen aria-pressed="false">⛶ Fullskärm</button><button class="btn light" data-close>Stäng</button></div></header>
       <section data-settings>
         <p>Godkända lag fördelas jämnt mellan grupperna. Du kan lotta om innan du publicerar.</p>
         <label>Antal grupper <select class="select"></select></label>
@@ -90,6 +90,8 @@
       progress.hidden = mode === 'ready';
     }
     function setup() {
+      clearSpotlight();
+      stage.querySelectorAll('i').forEach(el => el.remove());
       controls('ready');
       board.replaceChildren();
       columns.clear();
@@ -105,7 +107,11 @@
       columns.get(group).append(row);
     }
     function finish() {
+      stage.getAnimations({subtree:true}).forEach(animation => animation.cancel());
       clearTimeout(timer);
+      clearSpotlight();
+      dialog.classList.remove('lot-paused');
+      celebrate();
       progress.value = order.length;
       controls('done');
       get('[data-count]').textContent = order.length + ' AV ' + order.length + ' LAG';
@@ -115,24 +121,72 @@
         ? 'Vid publicering byggs gruppschemat om. Matchtider och planer behöver anges igen.'
         : 'Grupperna visas för spelarna när du publicerar.';
     }
+    // Keep only one pending cue so pause, skip and close cannot reveal a team twice.
+    let cue, remaining, deadline, paused = false;
+    function later(fn, ms) {
+      cue = fn;
+      remaining = ms;
+      deadline = performance.now() + ms;
+      timer = setTimeout(fn, ms);
+    }
+    const name = get('[data-name]'), groupLabel = get('[data-group]');
+    function clearSpotlight() {
+      board.querySelector('.spotlight')?.classList.remove('spotlight');
+      stage.classList.remove('rolling','landed','celebrate');
+    }
+    function countdown(n) {
+      if (!n) return next();
+      get('[data-count]').textContent = 'GRUPPLOTTNING';
+      name.textContent = n;
+      groupLabel.textContent = 'Lottningen börjar snart';
+      name.animate([{transform:'scale(1.45)',opacity:0},{transform:'none',opacity:1}],{duration:420});
+      later(() => countdown(n-1), 800);
+    }
     function next() {
       if (index === order.length) return finish();
-      const entry = order[index++];
-      progress.value = index;
-      get('[data-count]').textContent = 'LAG ' + index + ' AV ' + order.length;
-      get('[data-name]').textContent = entry.team.requested_team_name;
-      get('[data-group]').textContent = entry.group;
-      if (!reduced) {
-        stage.querySelector('.lot-ball').animate([
-          {transform:'translateY(-28px) rotate(-150deg)',opacity:0},
-          {transform:'translateY(4px) rotate(8deg)',offset:.7},
-          {transform:'none',opacity:1}
-        ],{duration:570,easing:'ease-out'});
-        get('[data-name]').animate([{opacity:0,transform:'translateX(-20px)'},{opacity:1,transform:'none'}],{duration:450});
-        get('[data-group]').animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{delay:450,duration:320,fill:'backwards'});
+      clearSpotlight();
+      const last = index === order.length - 1;
+      get('[data-count]').textContent = last ? 'SISTA LAGET' : 'LAG ' + (index+1) + ' AV ' + order.length;
+      groupLabel.textContent = 'Lottar…';
+      stage.classList.add('rolling');
+      function roll(step) {
+        if (reduced || step === 10) return reveal();
+        const i = (index + step + 1) % teams.length;
+        name.textContent = teams[i].requested_team_name;
+        later(() => roll(step+1), 65 + step*step*2);
       }
-      addTeam(entry,true);
-      timer = setTimeout(next,1800);
+      function reveal() {
+        name.textContent = order[index].team.requested_team_name;
+        groupLabel.textContent = 'Vilken grupp?';
+        if (!reduced) name.animate([{opacity:.3,transform:'scale(.8)'},{opacity:1,transform:'scale(1.06)'},{transform:'none'}],{duration:430});
+        later(land, reduced ? 250 : last ? 1650 : 950);
+      }
+      function land() {
+        const entry = order[index++];
+        stage.classList.remove('rolling');
+        stage.classList.add('landed');
+        groupLabel.textContent = entry.group;
+        progress.value = index;
+        addTeam(entry,true);
+        columns.get(entry.group).parentElement.classList.add('spotlight');
+        later(next, last ? 2400 : 1850);
+      }
+      roll(0);
+    }
+    function celebrate() {
+      if (reduced) return;
+      stage.classList.add('celebrate');
+      for (let n=0; n<48; n++) {
+        const flake = document.createElement('i');
+        flake.style.left = Math.random()*100+'%';
+        flake.style.background = ['#ffcc42','#fff','#fd7337','#72e9c4'][n%4];
+        stage.append(flake);
+        const fall = flake.animate([
+          {transform:'translateY(0) rotate(0deg)'},
+          {transform:'translateY('+(stage.offsetHeight+35)+'px) rotate(680deg)',opacity:0}
+        ],{duration:1200+Math.random()*1600,delay:Math.random()*500});
+        fall.onfinish = () => flake.remove();
+      }
     }
     function begin() {
       const count = Number(select.value);
@@ -154,13 +208,25 @@
       pause.textContent = 'Pausa';
       message.textContent = '';
       dialog.scrollTop = 0;
-      next();
+      paused = false;
+      progress.value = 0;
+      if (reduced) next();
+      else countdown(3);
     }
     start.onclick = begin;
     reset.onclick = setup;
     pause.onclick = () => {
-      if (timer) { clearTimeout(timer); timer = null; pause.textContent = 'Fortsätt'; }
-      else { pause.textContent = 'Pausa'; next(); }
+      paused = !paused;
+      dialog.classList.toggle('lot-paused',paused);
+      pause.textContent = paused ? 'Fortsätt' : 'Pausa';
+      if (paused) {
+        clearTimeout(timer);
+        remaining = Math.max(0,deadline-performance.now());
+      } else later(cue,remaining);
+      for (const animation of stage.getAnimations({subtree:true})) {
+        if (paused) animation.pause();
+        else animation.play();
+      }
     };
     skip.onclick = () => {
       while (index < order.length) addTeam(order[index++],false);
@@ -178,9 +244,50 @@
         message.textContent = error.code === 'PGRST202' ? 'Kör cup-draw.sql i Supabase för att publicera grupperna.' : error.message;
       } finally { saving = close.disabled = reset.disabled = save.disabled = false; }
     };
+    // A modal dialog cannot itself request fullscreen. Expand the document behind it.
+    const screenButton = get('[data-screen]');
+    let owned = false;
+    function expand(on) {
+      dialog.classList.toggle('lot-wide',on);
+      screenButton.textContent = on ? 'Lämna fullskärm' : '⛶ Fullskärm';
+      screenButton.setAttribute('aria-pressed',String(on));
+    }
+    function syncScreen() {
+      if (owned && !document.fullscreenElement) {
+        owned = false;
+        expand(false);
+      }
+    }
+    async function exitScreen() {
+      expand(false);
+      if (owned && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      owned = false;
+    }
+    screenButton.onclick = async () => {
+      if (dialog.classList.contains('lot-wide')) return exitScreen();
+      expand(true);
+      if (!document.fullscreenEnabled || document.fullscreenElement) return;
+      screenButton.disabled = true;
+      try {
+        await document.documentElement.requestFullscreen();
+        owned = true;
+        if (!dialog.open || !dialog.classList.contains('lot-wide')) await exitScreen();
+      } catch {
+        // The viewport-sized presentation still works on browsers without native fullscreen.
+      } finally { screenButton.disabled = false; }
+    };
+    document.addEventListener('fullscreenchange',syncScreen);
     close.onclick = () => dialog.close();
-    dialog.oncancel = event => { if (saving) event.preventDefault(); };
-    dialog.onclose = () => { clearTimeout(timer); dialog.remove(); };
+    dialog.oncancel = event => {
+      if (saving || dialog.classList.contains('lot-wide')) event.preventDefault();
+      if (!saving) exitScreen();
+    };
+    dialog.onclose = () => {
+      clearTimeout(timer);
+      document.removeEventListener('fullscreenchange',syncScreen);
+      exitScreen();
+      dialog.remove();
+    };
     document.body.append(dialog);
     setup();
     dialog.showModal();
