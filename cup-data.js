@@ -31,6 +31,40 @@
   }
   function route(id) { go(id); }
 
+  function addDrawControls(root) {
+    const cup = activeCup();
+    if (!cup) return;
+    const teams = state.registrations.filter(r => r.status === 'approved');
+    const box = document.createElement('div');
+    box.className = 'lot-tools';
+    const schedule = state.matches.some(m => m.phase === 'group');
+    const locked = ['complete','cancelled'].includes(cup.status) ||
+      state.matches.some(m => m.phase !== 'group' || m.result_status !== 'pending' || m.home_score != null || m.away_score != null) ||
+      state.reports.some(r => r.decision_status !== 'rejected');
+    const publish = async assignments => {
+      const {error} = await supabaseClient.rpc('admin_publish_draw',{
+        target_cup:cup.id,assignments,rebuild_schedule:schedule
+      });
+      if (error) throw error;
+      if (state.cupId === cup.id) await refresh();
+      msg('Gruppindelningen har publicerats för ' + cup.name + '.', 'success');
+    };
+    function button(label,replay) {
+      const btn = document.createElement('button');
+      btn.className = replay ? 'btn light' : 'btn';
+      btn.textContent = label;
+      btn.onclick = () => window.openCupDraw({cup,teams,schedule,publish,replay});
+      box.append(btn);
+    }
+    if (isAdmin()) {
+      if (locked) box.textContent = 'Lottningen är låst eftersom cupen är avslutad, inställd eller har resultat eller slutspel.';
+      else if (teams.length < 2) box.textContent = 'Godkänn minst två lag för att starta lottningen.';
+      else button('Lotta grupper', false);
+    }
+    if (teams.length >= 2 && teams.every(t => t.group_name)) button('Spela upp gruppindelningen',true);
+    if (box.childNodes.length) root.querySelector('.cup-data-head').after(box);
+  }
+
   function renderDraw() {
     const root = document.getElementById('draw');
     const registrations = state.registrations.filter(r => r.status === 'approved');
@@ -46,6 +80,7 @@
     root.innerHTML = cupHeader('Lottning & grupper','Här visas godkända lag och deras grupper i den valda cupen.') +
       (cards ? `<div class="cup-data-grid">${cards}</div>` : empty('Inga lag är godkända för den här cupen ännu.')) +
       '<button class="btn light" data-route="matches">Visa spelschema →</button>';
+    addDrawControls(root);
   }
   function renderHome() {
     const root=document.getElementById('home'); if(!root) return;
@@ -144,7 +179,7 @@
     if(failure){msg('Kunde inte läsa cupdata. Kontrollera att cup-flow-migration.sql är körd och att RLS-policyn tillåter åtkomst. '+failure.error.message,'error');return;}
     state.registrations=registrations.data||[];state.matches=matches.data||[];state.standings=standings.data||[];state.advancement=advancement.data||[];state.teams=new Map((teams.data||[]).map(t=>[t.id,t]));state.reports=reports.data||[];
   }
-  function renderAll(){renderHome();renderCups();renderDraw();renderMatches();renderTables();if(isAdmin()){renderAdmin();window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}}
+  function renderAll(){renderHome();renderCups();renderDraw();renderMatches();renderTables();if(isAdmin()){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}}
   async function refresh(){await loadSelectedCup();renderAll();}
   async function withBusy(button, fn){if(state.busy)return;state.busy=true;button?.classList.add('cup-data-busy');try{await fn();}catch(e){msg(e?.message||'Åtgärden misslyckades.','error');}finally{state.busy=false;button?.classList.remove('cup-data-busy');}}
   function scoreDialog(matchId){
