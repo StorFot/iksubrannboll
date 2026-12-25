@@ -20,20 +20,26 @@ window.teamAppContext = () => ({ userId: sessionUserId || '', role: sessionRole 
 
 const summerCupNames = ['Förcupen', 'Junicupen', 'Julicupen', 'Augusticupen', 'Septembercupen'];
 
-async function ensureSummerCups() {
+async function ensureSeasonCups() {
   const year = new Date().getFullYear();
   const { data, error } = await supabaseClient.from('cups').select('name').eq('year', year);
   if (error) {
     console.warn('Kunde inte läsa säsongens cuper:', error.message);
     return;
   }
-  const existing = new Set((data || []).map(cup => cup.name));
-  const missing = summerCupNames
-    .filter(name => !existing.has(name))
-    .map(name => ({ name, year, status: 'draft' }));
+  const existing = new Set((data || []).map(cup => cup.name.toLowerCase()));
+  const cups = [
+    ...summerCupNames.map(name => ({ name, year, status: 'draft' })),
+    { name: 'Testcup', year, status: 'registration_open' }
+  ];
+  const missing = cups.filter(cup => !existing.has(cup.name.toLowerCase()));
   if (!missing.length) return;
   const { error: insertError } = await supabaseClient.from('cups').insert(missing);
-  if (insertError) console.warn('Kunde inte skapa säsongens cuper:', insertError.message);
+  if (insertError && insertError.code !== '23505') {
+    console.warn('Kunde inte skapa säsongens cuper:', insertError.message);
+    return;
+  }
+  document.dispatchEvent(new Event('season-cups-updated'));
 }
 
 const authScreenMessage = (message, success = false) => {
@@ -117,7 +123,7 @@ async function enterAuthenticatedApp(user) {
   go('home');
   if (typeof window.loadTeamData === 'function') await window.loadTeamData(true);
   if (isCupAdmin) {
-    await ensureSummerCups();
+    await ensureSeasonCups();
     await updateApprovals();
     await loadResultReports();
     await loadAuditLog();
