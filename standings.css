@@ -1,0 +1,28 @@
+#table{--stand-accent:#e64d08;--stand-ink:#28282b;--stand-line:#e8e7e5}
+#table .cup-data-cup-select select{background:#fff;border:1px solid #ccc9c5;border-radius:999px;padding:8px 14px;color:var(--stand-ink)}
+#table .standings-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;background:var(--stand-ink);color:#fff;border-radius:18px;padding:clamp(20px,4vw,36px);border-left:6px solid #ff601c}
+.standings-banner h2{margin:0;font:700 clamp(24px,4vw,40px) 'Space Grotesk',sans-serif}
+.standings-banner p,.standings-banner dt{margin:0;color:#e3ddd8;font-size:12px}
+.standings-banner dl{display:flex;gap:12px;flex-wrap:wrap;margin:0}
+.standings-banner dl>div{background:#fff2;border:1px solid #fff3;border-radius:12px;padding:9px 14px}
+.standings-banner dd{margin:0;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+#table .standings-section{margin:24px 0}
+#table .standings-section>h2{font:700 23px 'Space Grotesk',sans-serif;margin:0 0 10px}
+.standings-key{font-size:13px;color:#625b56}
+.standings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px}
+#table .standings-group{padding:0;margin:0;overflow:hidden;border-color:var(--stand-line)}
+.standings-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#f4f3f1;border-bottom:1px solid var(--stand-line)}
+.standings-group-head h3{margin:0;font-size:16px}
+.standings-group-head span,.bracket-status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:#ffede1;color:#8b3009}
+#table .cup-data-table :is(th,td){font-variant-numeric:tabular-nums}
+#table .cup-data-table td:nth-child(2){min-width:105px;white-space:normal;overflow-wrap:anywhere;font-weight:650}
+#table .cup-data-table tr:nth-child(even){background:#faf9f8}
+#table .rank{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#eeecea;color:#424044}
+#table .qualifying .rank{background:#ffdfca;color:#8d2b00}
+#table .points{color:#892b04;font-size:15px}
+#table .cup-data-round h3{display:inline-block;background:var(--stand-ink);color:white;border-radius:999px;padding:6px 12px;margin:0}
+#table .cup-data-game{background:#f8f7f6;border:1px solid var(--stand-line);border-left:3px solid var(--stand-accent);padding:10px}
+#table .bracket-status.confirmed{background:#e2eee3;color:#255831}
+#table .btn{border-radius:999px;background:#a63500;color:white}
+#table .btn.light{background:white;color:#8f2f03;border:1px solid #b74916}
+#table :focus-visible{outline:2px solid #a63500;outline-offset:3px}
