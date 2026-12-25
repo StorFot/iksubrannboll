@@ -86,7 +86,12 @@
 .lottery footer,.lot-wide footer{background:#17171b}
 .lottery progress{accent-color:#fd6b2e}
 team-logo:empty{display:none}
-team-logo{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:1.35em;height:1.35em;margin-right:.38em}
+team-logo{
+  display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;
+  flex-shrink:0;width:clamp(26px,1.7em,44px);height:clamp(26px,1.7em,44px);
+  margin-right:.45em;padding:2px;box-sizing:border-box;
+  background:#fff;border-radius:6px;box-shadow:0 0 0 1px #9994;
+}
 team-logo img{width:100%;height:100%;object-fit:contain}
 .lottery .lot-stage team-logo{flex:none;width:clamp(62px,13vw,230px);height:auto;aspect-ratio:1;margin:0;padding:8px;border-radius:20px;background:#1a181ad9}
 .lot-stage:has(team-logo img) .lot-ball{display:none}
