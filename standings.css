@@ -37,3 +37,5 @@
 #matches .cup-data-row{overflow-wrap:anywhere}
 #matches #cupMatchList [data-match-row]{padding-inline:12px}
 #matches #cupMatchList [data-match-row]:nth-child(even of [data-match-row]){background:#faf9f8}
+#cups .cup-registration-list .cup-data-row{padding-inline:12px}
+#cups .cup-registration-list .cup-data-row:nth-child(even of .cup-data-row){background:#faf9f8}
