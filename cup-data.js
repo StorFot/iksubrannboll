@@ -454,7 +454,16 @@
     }else if(type==='score'){
       const err=form.querySelector('.auth-error');const home=Number(data.get('home')),away=Number(data.get('away'));
       if(!Number.isInteger(home)||!Number.isInteger(away)||home<0||away<0){err.textContent='Ange två giltiga poängtal.';return;}if(home===away){err.textContent='Matchresultatet måste ha en vinnare. Ange olika poängtal.';return;}
-      await withBusy(form.querySelector('button[type=submit],button:not([type])'),async()=>{const {error}=await supabaseClient.rpc('submit_match_result',{target_match_id:form.dataset.match,reported_home_score:home,reported_away_score:away});if(error)throw error;form.closest('.modalback')?.remove();msg('Resultatet har skickats till arrangören för granskning.','success');await refresh();});
+      await withBusy(form.querySelector('button[type=submit],button:not([type])'),async()=>{
+        const {error}=await supabaseClient.rpc('submit_match_result',{target_match_id:form.dataset.match,reported_home_score:home,reported_away_score:away});
+        if(error) { err.textContent = error.message; return; }
+        form.closest('.modalback')?.remove();
+        await refresh();
+        const match = state.matches.find(m => m.id === form.dataset.match);
+        msg(match?.result_status === 'reported'
+          ? 'Resultatet skickades till granskning. Aktivera direkt sparande med direct-match-results.sql i Supabase.'
+          : 'Resultatet har sparats.','success');
+      });
     }else if(type==='adjust'){
       const cupId = form.closest('.modalback').dataset.cup;
       const err=form.querySelector('.auth-error');const home=Number(data.get('home')),away=Number(data.get('away')),reason=String(data.get('reason')||'').trim();
