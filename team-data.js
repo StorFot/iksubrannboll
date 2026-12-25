@@ -107,7 +107,7 @@
   function renderDirectory() {
     const section = document.getElementById('teams');
     if (!section) return;
-    section.innerHTML = '<div class="eyebrow">Lagsida</div><h1 class="heading">Lag &amp; spelare</h1><p class="sub">Lag och spelarrelationer från föreningens databas.</p><div class="toolbar"><button class="btn light" id="applyTeam">Anmäl nytt lag</button><button class="btn light" id="requestTeamChange">Ansök om lagbyte</button></div><div id="teamDirectory" class="team-directory"></div>';
+    section.innerHTML = '<div class="eyebrow">Lagsida</div><h1 class="heading">Alla lag &amp; Spelare</h1><p class="sub">Lag och spelarrelationer från föreningens databas.</p><div class="toolbar"><button class="btn light" id="applyTeam">Anmäl nytt lag</button><button class="btn light" id="requestTeamChange">Ansök om lagbyte</button></div><div id="teamDirectory" class="team-directory"></div>';
     const managed = teams.filter(team => team.team_admin_user_id === currentUserId());
     if (managed.length) {
       const register = document.createElement('button');
