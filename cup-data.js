@@ -159,22 +159,46 @@
   const testTeamNames = Array.from({length:20}, (_,i) =>
     'Testcup · Testlag ' + String(i+1).padStart(2,'0'));
 
+  let fillOperation = null;
+  const testCupFeedback = new Map();
+
+  function showTestCupFeedback(cupId, message) {
+    testCupFeedback.set(cupId,message);
+    if (state.cupId === cupId) {
+      const status = document.querySelector('#testCupStatus');
+      if (status) status.textContent = message;
+    }
+  }
+
+  async function testCupRequest(query) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(),15000);
+    try {
+      const result = await query.abortSignal(controller.signal);
+      if (controller.signal.aborted) throw Error('Supabase svarade inte i tid. Uppdatera listan och försök sedan igen.');
+      return result;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   function testTeamTools(cup) {
     if (cup.name !== 'Testcup') return '';
     const count = state.registrations.filter(r =>
       r.status === 'approved' && testTeamNames.some(name => name.toLowerCase() === r.requested_team_name.trim().toLowerCase())).length;
     const available = cup.status === 'registration_open' && !state.matches.length && loadedCupId === cup.id;
-    return `<div class="cup-data-panel"><h2>Testlag</h2><p>${count} av 20 testlag är godkända.</p>
-      ${count < 20 && available ? `<button class="btn" data-action="fill-testcup" data-cup="${esc(cup.id)}">Fyll på till 20 testlag</button>` : ''}
+    return `<div class="cup-data-panel" id="testCupTools"><h2>Testlag</h2><p>${count} av 20 testlag är godkända.</p>
+      ${count < 20 && available ? `<button class="btn" data-action="fill-testcup" type="button" data-cup="${esc(cup.id)}" ${fillOperation ? 'disabled' : ''}>${fillOperation === cup.id ? 'Lägger till testlag…' : 'Fyll på till 20 testlag'}</button>` : ''}
+      <p id="testCupStatus" role="status">${esc(testCupFeedback.get(cup.id) || '')}</p>
       ${count < 20 && !available ? '<p>Testlag kan läggas till när anmälan är öppen och inget schema har skapats.</p>' : ''}
       </div>`;
   }
 
   async function fillTestCup(cupId) {
     const [cupResult,entryResult,matchResult] = await Promise.all([
-      supabaseClient.from('cups').select('name,status,max_teams').eq('id',cupId).single(),
-      supabaseClient.from('cup_registrations').select('id,requested_team_name,status').eq('cup_id',cupId).in('status',['pending','approved']),
-      supabaseClient.from('cup_matches').select('id').eq('cup_id',cupId).limit(1)
+      testCupRequest(supabaseClient.from('cups').select('name,status,max_teams').eq('id',cupId).single()),
+      testCupRequest(supabaseClient.from('cup_registrations').select('id,requested_team_name,status').eq('cup_id',cupId).in('status',['pending','approved'])),
+      testCupRequest(supabaseClient.from('cup_matches').select('id').eq('cup_id',cupId).limit(1))
     ]);
     const failure = [cupResult,entryResult,matchResult].find(result => result.error);
     if (failure) throw failure.error;
@@ -192,25 +216,23 @@
       for (const name of testTeamNames) {
         const registration = existing.get(name.toLowerCase());
         if (registration?.status === 'approved') continue;
-        msg('Fyller på Testcup · ' + approved + ' av 20 testlag.');
+        showTestCupFeedback(cupId, 'Lägger till testlag. ' + approved + ' av 20 godkända.');
         let id = registration?.id;
         if (!id) {
-          const {data,error} = await supabaseClient.rpc('submit_cup_registration',{target_cup_id:cupId,requested_name:name});
+          const {data,error} = await testCupRequest(supabaseClient.rpc('submit_cup_registration',{target_cup_id:cupId,requested_name:name}));
           if (error) throw error;
           id = data;
         }
-        const {error} = await supabaseClient.rpc('admin_review_cup_registration',{
+        const {error} = await testCupRequest(supabaseClient.rpc('admin_review_cup_registration',{
           target_registration_id:id, decision:'approved', assigned_group:'Grupp A'
-        });
+        }));
         if (error) throw error;
         approved++;
       }
     } catch (error) {
       throw Error(approved + ' av 20 testlag är godkända. Du kan fortsätta genom att fylla på igen. ' + error.message);
-    } finally {
-      if (state.cupId === cupId) await refresh();
     }
-    msg('20 testlag är godkända för Testcup. Välj Lotta grupper för att fördela dem.','success');
+    showTestCupFeedback(cupId,'20 testlag är godkända för Testcup. Välj Lotta grupper för att fördela dem.');
   }
 
   function renderAdmin() {
@@ -309,8 +331,24 @@
     if(action==='report'){if(!window.requirePlayerTeam())return;scoreDialog(button.dataset.match);return;}
     if(action==='close-score'){button.closest('.modalback')?.remove();return;}
     if(action==='fill-testcup'){
-      if (!isAdmin() || button.dataset.cup !== state.cupId) return;
-      await withBusy(button, () => fillTestCup(button.dataset.cup));
+      const cupId = button.dataset.cup;
+      if (!isAdmin() || cupId !== state.cupId) return;
+      if (fillOperation || state.busy) {
+        showTestCupFeedback(cupId,'En åtgärd pågår. Vänta tills den är klar.');
+        return;
+      }
+      fillOperation = cupId;
+      button.disabled = true;
+      button.textContent = 'Lägger till testlag…';
+      showTestCupFeedback(cupId,'Kontrollerar lediga platser och befintliga testlag…');
+      try {
+        await fillTestCup(cupId);
+      } catch (error) {
+        showTestCupFeedback(cupId,'Kunde inte fylla på Testcup. ' + (error.message || 'Försök igen.'));
+      } finally {
+        fillOperation = null;
+        if (state.cupId === cupId) await refresh();
+      }
       return;
     }
     if(action==='set-cup-status'){await withBusy(button,async()=>{const {error}=await supabaseClient.from('cups').update({status:button.dataset.status,updated_at:new Date().toISOString()}).eq('id',state.cupId);if(error)throw error;msg('Cupstatus sparad.','success');await loadCupData();});return;}
