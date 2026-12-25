@@ -171,15 +171,28 @@ signupMode.onchange = renderSignupChoice;
 signupRetry.onclick = loadSignupTeams;
 document.querySelector('[data-auth-mode="register"]').addEventListener('click',loadSignupTeams);
 
-document.getElementById('authForm').onsubmit = async event => {
+const authForm = document.getElementById('authForm');
+const authPassword = document.getElementById('authPassword');
+const toggleAuthPassword = document.getElementById('toggleAuthPassword');
+function setAuthPasswordVisible(visible) {
+  authPassword.type = visible ? 'text' : 'password';
+  toggleAuthPassword.textContent = visible ? 'Dölj lösenord' : 'Visa lösenord';
+  toggleAuthPassword.setAttribute('aria-pressed', String(visible));
+}
+toggleAuthPassword.hidden = false;
+toggleAuthPassword.onclick = () => setAuthPasswordVisible(authPassword.type === 'password');
+authForm.addEventListener('reset', () => setAuthPasswordVisible(false));
+authForm.onsubmit = async event => {
   event.preventDefault();
   const email = document.getElementById('authEmail').value.trim().toLowerCase();
-  const password = document.getElementById('authPassword').value;
+  const password = authPassword.value;
   const submit = document.getElementById('authSubmit');
+  setAuthPasswordVisible(false);
   submit.disabled = true;
   authScreenMessage('');
   try {
     if (authMode === 'register') {
+      if (password.length < 8) return authScreenMessage('Välj ett lösenord med minst 8 tecken.');
       const fullName = document.getElementById('regName').value.trim();
       const startedYear = Number(document.getElementById('regStartYear').value);
       const battingStyle = document.getElementById('regStyle').value;
@@ -226,10 +239,14 @@ document.getElementById('authForm').onsubmit = async event => {
     await enterAuthenticatedApp(data.user);
   } catch (error) {
     const message = String(error?.message || 'Inloggningen misslyckades.');
-    authScreenMessage(/not confirmed|email not confirmed/i.test(message)
-      ? 'Bekräfta e-postadressen via länken i mejlet. Du kan skicka en ny verifieringslänk nedan.'
-      : message);
-    if (/not confirmed|email not confirmed/i.test(message)) document.getElementById('resendVerification').style.display = 'inline-block';
+    if (error?.code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
+      authScreenMessage('Bekräfta e-postadressen via länken i mejlet. Du kan skicka en ny verifieringslänk nedan.');
+      document.getElementById('resendVerification').style.display = 'inline-block';
+    } else if (error?.code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
+      authScreenMessage('E-postadressen eller lösenordet kunde inte verifieras. Kontrollera vad mobilen har fyllt i, eller välj Glömt lösenord.');
+    } else {
+      authScreenMessage(message);
+    }
   } finally {
     submit.disabled = false;
   }
