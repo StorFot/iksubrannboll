@@ -1,0 +1,15 @@
+.schedule-planner{box-sizing:border-box;width:min(920px,94vw);max-height:92dvh;border:0;border-radius:20px;padding:clamp(16px,3vw,30px);margin:auto;color:#292724}
+.schedule-planner::backdrop{background:#24201db0}
+.schedule-planner header{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.schedule-planner h2{margin:0;font:700 25px 'Space Grotesk',sans-serif}
+.schedule-planner header p{margin:4px 0 16px}
+.schedule-planner fieldset{margin:0;border:0;padding:0;min-width:0}
+.planner-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;margin-bottom:16px}
+.schedule-planner label{font-size:13px;font-weight:650}
+.schedule-planner input{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #d5ccc4;border-radius:8px;font:inherit;color:inherit;background:white}
+.planner-table{overflow:auto;margin:12px 0}
+.planner-table table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.planner-table th,.planner-table td{padding:7px;min-width:120px}
+.planner-table tr:nth-child(even){background:#faf9f8}
+.planner-table tr.planner-conflict{background:#ffeadf;color:#802900}
+.schedule-planner [hidden]{display:none}

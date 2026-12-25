@@ -268,6 +268,12 @@
     const groupBoard=groupOptions.map(letter=>{const group='Grupp '+letter;const members=approved.filter(r=>r.group_name===group);return `<section class="cup-data-group-drop" data-group-drop="${group}"><h3>${group}<small>${members.length} lag</small></h3>${members.length?members.map(r=>`<div class="cup-data-group-team" draggable="true" data-draggable-registration="${esc(r.id)}"><span aria-hidden="true">⠿</span><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong></div>`).join(''):'<p class="cup-data-muted">Släpp lag här</p>'}</section>`}).join('');
     root.innerHTML=`${cupHeader('Arrangörsadmin','Administrera vald cup. Ändringar sparas direkt i Supabase och loggas.')}
       ${testTeamTools(cup)}
+      <div class="cup-data-panel"><h2>Planera matchtider</h2>
+      <p>Förhandsgranska tider och planer för gruppspelet. Förvalet är 2 × 12 minuter och 30 minuter mellan matchstarter.</p>
+      ${state.matches.some(m => m.phase === 'group' && m.result_status === 'pending' && m.home_team_id && m.away_team_id)
+        ? '<button class="btn" data-action="plan-schedule">Planera matchtider</button>'
+        : '<p>Skapa gruppschemat för cupen för att planera tider.</p>'}
+      </div>
       <div class="cup-data-kpis"><div class="cup-data-kpi"><b>${active} / ${cup.max_teams||25}</b><span>Anmälningar</span></div><div class="cup-data-kpi"><b>${waiting.length}</b><span>Väntar på granskning</span></div><div class="cup-data-kpi"><b>${state.matches.length}</b><span>Matcher</span></div><div class="cup-data-kpi"><b>${reports.filter(r=>r.decision_status==='pending').length}</b><span>Resultat att granska</span></div></div>
       <div class="cup-data-panel"><h2>Cupstatus · ${esc(cup.name)}</h2><div class="cup-data-row"><div><strong>${esc(statusText(cup.status))}</strong><small>Max ${cup.max_teams||25} lag per cup</small></div><div class="cup-data-inline">${statusPill(cup.status)}${cup.status==='registration_open'?`<button class="btn light" data-action="set-cup-status" data-status="in_progress">Stäng anmälan / starta cup</button>`:`<button class="btn" data-action="set-cup-status" data-status="registration_open">Öppna anmälan</button>`}<button class="btn light" data-action="set-cup-status" data-status="complete">Avsluta cup</button></div></div></div>
       <div class="cup-data-panel"><h2>Gruppindelning · dra lag mellan grupper</h2><p>Gruppbyten sparas direkt. Om gruppschema redan finns byggs alla ospelade matcher om, och matchtider/planer behöver ställas in igen. Gruppbyten låses när resultat rapporterats.</p><div class="cup-data-group-board">${groupBoard}</div></div>
@@ -399,6 +405,20 @@
       const row=button.closest('[data-match-row]');const value=(selector)=>row?.querySelector(selector)?.value||null;
       const time=value(`[data-schedule-time=\"${CSS.escape(button.dataset.match)}\"]`),field=value(`[data-schedule-field=\"${CSS.escape(button.dataset.match)}\"]`)||'';
       await withBusy(button,async()=>{const {error}=await supabaseClient.rpc('admin_update_cup_match',{target_match_id:button.dataset.match,new_home_team_id:value(`[data-match-home=\"${CSS.escape(button.dataset.match)}\"]`),new_away_team_id:value(`[data-match-away=\"${CSS.escape(button.dataset.match)}\"]`),new_scheduled_at:time?new Date(time).toISOString():null,new_field_name:field});if(error)throw error;msg('Matchändringen sparades.','success');await refresh();});return;
+    }
+    if(action==='plan-schedule'){
+      const cup = activeCup();
+      if (!isAdmin() || !cup || loadedCupId !== cup.id) return;
+      window.openSchedulePlanner({cup,matches:state.matches,teams:state.teams,
+        saveMatch:async (id,time,field) => {
+          const {error} = await supabaseClient.rpc('admin_set_match_schedule',{
+            target_match_id:id,new_scheduled_at:time,new_field_name:field
+          });
+          if (error) throw error;
+        },
+        onSaved:async () => { if (state.cupId === cup.id) await refresh(); }
+      });
+      return;
     }
     if(action==='generate-groups'){
       if(!confirm('Skapa om alla väntande gruppmatcher för den här cupen? Matcher med rapporterade resultat skyddas.'))return;
