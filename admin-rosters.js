@@ -30,21 +30,41 @@
         const byName = team.name.toLowerCase().includes(query);
         const players = team.players.filter(p => byName || p.name.toLowerCase().includes(query));
         if (!byName && !players.length) continue;
-        const group = document.createElement('details');
-        group.open = !!query;
-        const heading = document.createElement('summary');
-        heading.textContent = team.name + (team.archived ? '' : ' · ' + team.players.length + ' spelare');
-        group.append(heading);
+        const group = document.createElement('article');
+        group.className = 'roster-team';
+        const header = document.createElement('div');
+        header.className = 'roster-team-head';
+        const members = document.createElement('div');
+        members.id = 'roster-players-' + team.id;
+        members.hidden = !query;
+        const heading = document.createElement('button');
+        heading.type = 'button';
+        heading.className = 'roster-team-toggle';
+        heading.append(teamLogos.badge(team.id), team.name + (team.archived ? '' : ' · ' + team.players.length + ' spelare'));
+        heading.setAttribute('aria-controls',members.id);
+        heading.setAttribute('aria-expanded',String(!members.hidden));
+        heading.onclick = () => {
+          members.hidden = !members.hidden;
+          heading.setAttribute('aria-expanded',String(!members.hidden));
+        };
+        const actions = document.createElement('div');
+        actions.className = 'roster-team-actions';
+        actions.append(
+          team.archived ? action('Återställ lag', () => change(team,'restore'))
+            : action('Arkivera lag', () => change(team,'archive')),
+          action('Radera lag', () => change(team,'delete'))
+        );
+        header.append(heading,actions);
+        group.append(header,members);
+        if (!players.length) members.textContent = 'Inga spelare att visa.';
         for (const player of players) {
           const row = document.createElement('div');
           row.className = 'cup-data-row';
           const name = document.createElement('span');
           name.append(teamLogos.badge(team.id), (player.name || 'Namn saknas') + (player.admin ? ' · Lagadministratör' : ''));
           row.append(name,action('Ta bort spelare', () => change(team, 'remove', player)));
-          group.append(row);
+          members.append(row);
         }
-        group.append(team.archived ? action('Återställ lag', () => change(team,'restore'))
-          : action('Arkivera lag', () => change(team,'archive')));
         list.append(group);
       }
       if (!list.childElementCount) list.textContent = 'Inga lag eller spelare att visa.';
@@ -55,6 +75,7 @@
       const message = {
         remove: `Ta bort ${player?.name || 'spelaren'} från ${team.name}? Kontot finns kvar.${player?.admin?' Laget kommer att sakna lagadministratör.':''}`,
         archive: `Arkivera ${team.name}?\n\n${team.players.length} spelare lämnar laget. ${team.pending} medlemsansökningar avslås och ${team.entries} cupanmälningar avslutas. Lagadministratören tas bort.\n\nMatcher och resultat bevaras. Kontrollera återstående matcher manuellt. Om du återställer laget får du lägga tillbaka spelare och anmälningar separat.`,
+        delete: `Radera ${team.name} permanent? Lagets medlemskap, lagbild och logotyp tas bort. Spelarnas konton finns kvar.`,
         restore: `Återställ ${team.name} i laglistan? Laget återställs utan spelare, administratör eller nya cupanmälningar.`
       };
       if (!window.confirm(message[operation])) return;
@@ -62,19 +83,23 @@
       status.textContent = 'Sparar…';
       list.inert = true;
       try {
-        const {error} = await client.rpc('admin_change_roster', {
-          target_team: team.id, operation, membership_id: player?.id || null
-        });
+        const {error} = operation === 'delete'
+          ? await client.rpc('admin_delete_team', {target_team:team.id})
+          : await client.rpc('admin_change_roster', {
+            target_team:team.id,operation,membership_id:player?.id || null
+          });
         if (error) throw error;
       } catch (error) {
-        status.textContent = 'Kunde inte spara. ' + error.message;
+        status.textContent = operation === 'delete' && error.code === 'PGRST202'
+          ? 'Kör delete-team.sql i Supabase för att aktivera radering.'
+          : 'Kunde inte spara. ' + error.message;
         return;
       } finally {
         list.inert = false;
         busy = false;
       }
       const result = operation === 'remove' ? 'Spelaren har tagits bort från ' + team.name + '.'
-        : team.name + (operation === 'archive' ? ' har arkiverats.' : ' har återställts.');
+        : team.name + (operation === 'archive' ? ' har arkiverats.' : operation === 'delete' ? ' har raderats.' : ' har återställts.');
       list.replaceChildren();
       status.textContent = result;
       await Promise.allSettled([window.loadTeamData?.(),refresh()]);
