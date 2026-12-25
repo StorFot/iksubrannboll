@@ -42,6 +42,7 @@
     tools.append(demo);
     root.querySelector('.cup-data-head').after(tools);
     if (!cup) return;
+    if (loadedCupId !== cup.id) return;
     const teams = state.registrations.filter(r => r.status === 'approved');
     const box = document.createDocumentFragment();
     const schedule = state.matches.some(m => m.phase === 'group');
@@ -53,14 +54,29 @@
         target_cup:cup.id,assignments,rebuild_schedule:schedule
       });
       if (error) throw error;
+      let scheduleError;
+      if (!schedule) {
+        const {error} = await supabaseClient.rpc('admin_generate_group_schedule',{target_cup_id:cup.id});
+        scheduleError = error;
+      }
       if (state.cupId === cup.id) await refresh();
-      msg('Gruppindelningen har publicerats för ' + cup.name + '.', 'success');
+      if (scheduleError) {
+        const detail = 'Grupperna sparades för ' + cup.name + '. Spelschemat kunde inte skapas. Försök igen via Arrangörsadmin.';
+        msg(detail, 'error');
+        return detail;
+      }
+      const detail = 'Grupper och spelschema sparades för ' + cup.name + '. Slutspelsträdet skapas när alla gruppresultat har bekräftats.';
+      msg(detail,'success');
+      return detail;
     };
     function button(label,replay) {
       const btn = document.createElement('button');
       btn.className = replay ? 'btn light' : 'btn';
       btn.textContent = label;
-      btn.onclick = () => window.openCupDraw({cup,teams,schedule,publish,replay});
+      btn.onclick = () => {
+        if (state.cupId === cup.id && loadedCupId === cup.id)
+          window.openCupDraw({cup,teams,schedule,publish,replay});
+      };
       box.append(btn);
     }
     if (isAdmin()) {
@@ -84,7 +100,7 @@
     const cards = [...groups].sort(([a],[b]) => a.localeCompare(b,'sv',{numeric:true}))
       .map(([group,names]) => `<article class="cup-data-card"><h3>${esc(group)}</h3>
         <ul>${names.map(team => `<li>${teamLogos.html(team.team_id)}${esc(team.requested_team_name)}</li>`).join('')}</ul></article>`).join('');
-    root.innerHTML = cupHeader('Lottning & grupper','Här visas godkända lag och deras grupper i den valda cupen.') +
+    root.innerHTML = cupHeader('Lottning & grupper','Välj cup i listan. Här visas cupens godkända lag och grupper.') +
       (cards ? `<div class="cup-data-grid">${cards}</div>` : empty('Inga lag är godkända för den här cupen ännu.')) +
       '<button class="btn light" data-route="matches">Visa spelschema →</button>';
     addDrawControls(root);
@@ -136,7 +152,7 @@
     const tables=groups.map(g=>`<div class="cup-data-panel"><h2>${esc(g)}</h2><div class="cup-data-table-wrap"><table class="cup-data-table"><thead><tr><th>#</th><th>Lag</th><th>SM</th><th>V</th><th>F</th><th>Gjorda</th><th>Insläppta</th><th>Poäng</th></tr></thead><tbody>${state.standings.filter(s=>s.group_name===g).map(s=>`<tr><td>${s.group_position}</td><td>${teamLogos.html(s.team_id)}${esc(s.team_name)}</td><td>${s.played}</td><td>${s.wins}</td><td>${s.losses}</td><td>${s.points_for}</td><td>${s.points_against}</td><td><strong>${s.points}</strong></td></tr>`).join('')}</tbody></table></div></div>`).join('');
     const playoff=state.matches.filter(m=>m.phase==='playoff').sort((a,b)=>(a.playoff_round||0)-(b.playoff_round||0)||(a.bracket_position||0)-(b.bracket_position||0));
     const rounds=[...new Set(playoff.map(m=>m.round_name||`Runda ${m.playoff_round}`))];
-    const bracket=playoff.length?`<div class="cup-data-bracket">${rounds.map(r=>`<section class="cup-data-round"><h3>${esc(r)}</h3>${playoff.filter(m=>(m.round_name||`Runda ${m.playoff_round}`)===r).map(m=>`<div class="cup-data-game">${playoffSlot(m,'home')}${playoffSlot(m,'away')}<small>${m.result_status==='confirmed'?`${m.home_score} – ${m.away_score}`:statusText(m.result_status)}</small></div>`).join('')}</section>`).join('')}</div>`:empty('Slutspelsträdet visas här när cupadministratören skapar det.');
+    const bracket=playoff.length?`<div class="cup-data-bracket">${rounds.map(r=>`<section class="cup-data-round"><h3>${esc(r)}</h3>${playoff.filter(m=>(m.round_name||`Runda ${m.playoff_round}`)===r).map(m=>`<div class="cup-data-game">${playoffSlot(m,'home')}${playoffSlot(m,'away')}<small>${m.result_status==='confirmed'?`${m.home_score} – ${m.away_score}`:statusText(m.result_status)}</small></div>`).join('')}</section>`).join('')}</div>`:empty('Slutspelsträdet skapas när alla gruppmatcher har bekräftade resultat.');
     const adminSettings=isAdmin()&&groups.length?`<div class="cup-data-panel"><h2>Slutspelsplatser</h2><p>Välj hur många lag som går vidare från varje grupp.</p>${groups.map(g=>{const a=state.advancement.find(x=>x.group_name===g);return `<div class="cup-data-row"><strong>${esc(g)}</strong><div class="cup-data-inline"><input type="number" min="1" max="25" value="${a?.teams_qualifying||2}" data-qualifiers="${esc(g)}"><span class="cup-data-muted">lag vidare</span></div></div>`}).join('')}<button class="btn" data-action="save-qualifiers">Spara platser per grupp</button> <button class="btn light" data-action="generate-playoffs">Skapa/uppdatera slutspel</button></div>`:'';
     root.innerHTML=`${cupHeader('Tabell & slutspel','Tabellerna räknas från bekräftade gruppspelsresultat. Varje vinst ger 1 poäng.')}<div class="cup-data-panel"><h2>Gruppspel</h2>${tables||empty('Gruppindelning och godkända lag visas när arrangören har placerat lagen i grupper.')}</div>${adminSettings}<div class="cup-data-panel"><h2>Slutspelsträd</h2>${bracket}</div>`;
   }
@@ -170,7 +186,11 @@
     if(state.cupId)sessionStorage.setItem('iksub-cup-id',state.cupId);
     await loadSelectedCup(); msg(''); renderAll();
   }
+  let loadedCupId = '';
+  let cupLoadVersion = 0;
   async function loadSelectedCup() {
+    const version = ++cupLoadVersion;
+    loadedCupId = '';
     if(!state.cupId){state.registrations=[];state.matches=[];state.standings=[];state.reports=[];state.advancement=[];return;}
     const id=state.cupId;
     const results=await Promise.all([
@@ -181,14 +201,33 @@
       supabaseClient.from('teams').select('id,name'),
       isAdmin()?supabaseClient.from('match_result_reports').select('*').eq('cup_id',id).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null})
     ]);
+    if (version !== cupLoadVersion || id !== state.cupId) return false;
     const [registrations,matches,standings,advancement,teams,reports]=results;
     const failure=[registrations,matches,standings,advancement,teams,reports].find(x=>x.error);
     if(failure){msg('Kunde inte läsa cupdata. Kontrollera att cup-flow-migration.sql är körd och att RLS-policyn tillåter åtkomst. '+failure.error.message,'error');return;}
     state.registrations=registrations.data||[];state.matches=matches.data||[];state.standings=standings.data||[];state.advancement=advancement.data||[];state.teams=new Map((teams.data||[]).map(t=>[t.id,t]));state.reports=reports.data||[];
+    loadedCupId = id;
+    return true;
   }
   function renderAll(){renderHome();renderCups();renderDraw();renderMatches();renderTables();if(isAdmin()){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}}
   async function refresh(){await loadSelectedCup();renderAll();}
   async function withBusy(button, fn){if(state.busy)return;state.busy=true;button?.classList.add('cup-data-busy');try{await fn();}catch(e){msg(e?.message||'Åtgärden misslyckades.','error');}finally{state.busy=false;button?.classList.remove('cup-data-busy');}}
+  async function afterResultSaved(cupId, confirmed) {
+    const {data:matches,error:readError} = await supabaseClient.from('cup_matches')
+      .select('phase,result_status').eq('cup_id',cupId);
+    let playoffError = readError;
+    let generated = false;
+    if (confirmed && !readError && matches.some(match => match.phase === 'group') &&
+        matches.every(match => match.phase === 'group' && match.result_status === 'confirmed')) {
+      const {error} = await supabaseClient.rpc('admin_generate_playoff_bracket',{target_cup_id:cupId});
+      playoffError = error;
+      generated = !error;
+    }
+    if (state.cupId === cupId) await refresh();
+    if (playoffError) msg('Resultatet sparades. Kontrollera slutspelsträdet i Arrangörsadmin. ' + playoffError.message,'error');
+    else msg(generated ? 'Resultatet sparades och cupens slutspelsträd skapades.' : 'Resultatet sparades.','success');
+  }
+
   function scoreDialog(matchId){
     const match=state.matches.find(x=>x.id===matchId);if(!match)return;
     const home=state.teams.get(match.home_team_id)?.name||'Hemmalag',away=state.teams.get(match.away_team_id)?.name||'Bortalag';
@@ -197,7 +236,7 @@
   }
   function adjustDialog(reportId){
     const r=state.reports.find(x=>x.id===reportId);if(!r)return;
-    const back=document.createElement('div');back.className='modalback open';back.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><h2>Justera resultat</h2><p>${esc(r.match_label)} · ${esc(r.home_team)} mot ${esc(r.away_team)}. Resultatet måste ha en vinnare.</p><form data-form="adjust" data-report="${esc(reportId)}"><label class="field">${esc(r.home_team)}</label><input name="home" type="number" min="0" value="${r.home_score}" required><label class="field">${esc(r.away_team)}</label><input name="away" type="number" min="0" value="${r.away_score}" required><label class="field">Orsak till justering</label><textarea name="reason" rows="3" maxlength="500" required></textarea><div class="auth-error" aria-live="polite"></div><div class="modal-actions"><button type="button" class="btn light" data-action="close-score">Avbryt</button><button class="btn">Spara justering</button></div></form></div>`;
+    const back=document.createElement('div');back.dataset.cup=state.cupId;back.className='modalback open';back.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><h2>Justera resultat</h2><p>${esc(r.match_label)} · ${esc(r.home_team)} mot ${esc(r.away_team)}. Resultatet måste ha en vinnare.</p><form data-form="adjust" data-report="${esc(reportId)}"><label class="field">${esc(r.home_team)}</label><input name="home" type="number" min="0" value="${r.home_score}" required><label class="field">${esc(r.away_team)}</label><input name="away" type="number" min="0" value="${r.away_score}" required><label class="field">Orsak till justering</label><textarea name="reason" rows="3" maxlength="500" required></textarea><div class="auth-error" aria-live="polite"></div><div class="modal-actions"><button type="button" class="btn light" data-action="close-score">Avbryt</button><button class="btn">Spara justering</button></div></form></div>`;
     document.body.append(back);
   }
   document.addEventListener('change', async event=>{
@@ -258,9 +297,10 @@
       await withBusy(button,async()=>{const {data,error}=await supabaseClient.rpc('admin_generate_playoff_bracket',{target_cup_id:state.cupId});if(error)throw error;msg(`${data} slutspelsmatcher eller matcherutor har skapats.`,'success');await refresh();});return;
     }
     if(action==='resolve-result'){
+      const cupId = state.cupId;
       const decision=button.dataset.decision;let reason=null;
       if(decision==='rejected'){reason=prompt('Ange varför resultatet avslås:');if(!reason?.trim())return;}
-      await withBusy(button,async()=>{const {error}=await supabaseClient.rpc('admin_resolve_match_report',{target_report_id:button.dataset.report,decision,corrected_home_score:null,corrected_away_score:null,reason});if(error)throw error;msg('Resultatet har hanterats. Bekräftade resultat uppdaterar match och tabell.','success');await refresh();});return;
+      await withBusy(button,async()=>{const {error}=await supabaseClient.rpc('admin_resolve_match_report',{target_report_id:button.dataset.report,decision,corrected_home_score:null,corrected_away_score:null,reason});if(error)throw error;await afterResultSaved(cupId,decision !== 'rejected');});return;
     }
     if(action==='adjust-result'){adjustDialog(button.dataset.report);return;}
     if(action==='filter-matches'){
@@ -294,9 +334,10 @@
       if(!Number.isInteger(home)||!Number.isInteger(away)||home<0||away<0){err.textContent='Ange två giltiga poängtal.';return;}if(home===away){err.textContent='Matchresultatet måste ha en vinnare. Ange olika poängtal.';return;}
       await withBusy(form.querySelector('button[type=submit],button:not([type])'),async()=>{const {error}=await supabaseClient.rpc('submit_match_result',{target_match_id:form.dataset.match,reported_home_score:home,reported_away_score:away});if(error)throw error;form.closest('.modalback')?.remove();msg('Resultatet har skickats till arrangören för granskning.','success');await refresh();});
     }else if(type==='adjust'){
+      const cupId = form.closest('.modalback').dataset.cup;
       const err=form.querySelector('.auth-error');const home=Number(data.get('home')),away=Number(data.get('away')),reason=String(data.get('reason')||'').trim();
       if(!Number.isInteger(home)||!Number.isInteger(away)||home<0||away<0||!reason){err.textContent='Fyll i poängen och ange en orsak.';return;}if(home===away){err.textContent='Matchresultatet måste ha en vinnare. Ange olika poängtal.';return;}
-      await withBusy(form.querySelector('button[type=submit],button:not([type])'),async()=>{const {error}=await supabaseClient.rpc('admin_resolve_match_report',{target_report_id:form.dataset.report,decision:'adjusted',corrected_home_score:home,corrected_away_score:away,reason});if(error)throw error;form.closest('.modalback')?.remove();msg('Resultatjusteringen har sparats och loggats.','success');await refresh();});
+      await withBusy(form.querySelector('button[type=submit],button:not([type])'),async()=>{const {error}=await supabaseClient.rpc('admin_resolve_match_report',{target_report_id:form.dataset.report,decision:'adjusted',corrected_home_score:home,corrected_away_score:away,reason});if(error)throw error;form.closest('.modalback')?.remove();await afterResultSaved(cupId,true);});
     }
   });
   async function initialize(){

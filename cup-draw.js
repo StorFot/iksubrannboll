@@ -26,7 +26,7 @@
       <header><div><small>IKSU · GRUPPLOTTNING</small><h2></h2></div>
         <div class="lot-view"><button class="btn light" data-screen aria-pressed="false">⛶ Fullskärm</button><button class="btn light" data-close>Stäng</button></div></header>
       <section data-settings>
-        <p>Godkända lag fördelas jämnt mellan grupperna. Du kan lotta om innan du publicerar.</p>
+        <p>Grupperna sparas för den här cupen när du klickar på Fortsätt efter sista gruppen.</p>
         <label>Antal grupper <select class="select"></select></label>
         <details><summary>Seeda lag (valfritt)</summary><p>Välj högst ett lag per grupp. De seedade lagen hamnar i olika grupper.</p><div class="lot-seeds"></div></details>
       </section>
@@ -43,7 +43,7 @@
         <button class="btn" data-continue hidden>Fortsätt</button>
         <button class="btn light" data-reset>Lotta om</button>
         <button class="btn" data-start>Starta lottningen</button>
-        <button class="btn" data-save>Publicera grupper</button>
+        <button class="btn" data-save>Försök spara igen</button>
       </footer>`;
     const get = selector => dialog.querySelector(selector);
     const proceed = get('[data-continue]');
@@ -88,8 +88,8 @@
     function controls(mode) {
       get('[data-settings]').hidden = replay || mode !== 'ready';
       start.hidden = mode !== 'ready';
-      reset.hidden = mode !== 'done' || replay;
-      save.hidden = mode !== 'done' || replay;
+      reset.hidden = mode !== 'done' || !demo;
+      save.hidden = mode !== 'error' || demo || replay;
       proceed.hidden = mode !== 'break';
       pause.hidden = skip.hidden = mode !== 'running';
       progress.hidden = mode === 'ready';
@@ -123,9 +123,11 @@
       get('[data-count]').textContent = order.length + ' AV ' + order.length + ' LAG';
       get('[data-name]').textContent = 'Lottningen är klar!';
       get('[data-group]').textContent = replay ? 'Publicerade grupper' : 'Förhandsvisning';
-      message.textContent = demo ? 'Demon är klar. Inget har sparats.' : replay ? '' : schedule
-        ? 'Vid publicering byggs gruppschemat om. Matchtider och planer behöver anges igen.'
-        : 'Grupperna visas för spelarna när du publicerar.';
+      if (demo || replay) {
+        message.textContent = demo ? 'Demon är klar. Inget har sparats.' : '';
+      } else {
+        saveDraw();
+      }
     }
     // Keep only one pending cue so pause, skip and close cannot reveal a team twice.
     let cue, remaining, deadline, paused = false;
@@ -242,7 +244,10 @@
       if (reduced) next();
       else countdown(3);
     }
-    start.onclick = begin;
+    start.onclick = () => {
+      if (!demo && schedule && !confirm('Lotta om den här cupen? Gruppschemat byggs om när lottningen sparas. Matchtider och planer behöver anges igen.')) return;
+      begin();
+    };
     reset.onclick = setup;
     pause.onclick = () => {
       paused = !paused;
@@ -268,18 +273,20 @@
       progress.value = index;
       groupDone();
     };
-    save.onclick = async () => {
+    async function saveDraw() {
       if (demo || saving || replay || index !== teams.length) return;
-      if (schedule && !confirm('Bygg om gruppschemat och ta bort tidigare matchtider och planer?')) return;
       saving = close.disabled = reset.disabled = save.disabled = true;
-      message.textContent = 'Publicerar…';
+      controls('done');
+      message.textContent = 'Sparar grupper…';
       try {
-        await publish(order.map(({team,group}) => ({id:team.id,grp:group,previous:team.group_name ?? null})));
-        dialog.close();
+        message.textContent = await publish(order.map(({team,group}) => ({id:team.id,grp:group,previous:team.group_name ?? null})));
+        get('[data-group]').textContent = 'Grupper sparade';
       } catch (error) {
+        controls('error');
         message.textContent = error.code === 'PGRST202' ? 'Kör cup-draw.sql i Supabase för att publicera grupperna.' : error.message;
       } finally { saving = close.disabled = reset.disabled = save.disabled = false; }
-    };
+    }
+    save.onclick = saveDraw;
     // A modal dialog cannot itself request fullscreen. Expand the document behind it.
     const screenButton = get('[data-screen]');
     let owned = false;
