@@ -107,22 +107,65 @@
   function renderDirectory() {
     const section = document.getElementById('teams');
     if (!section) return;
-    section.innerHTML = '<div class="eyebrow">Lagsida</div><h1 class="heading">Alla lag &amp; Spelare</h1><p class="sub">Lag och spelarrelationer från föreningens databas.</p><div class="toolbar"><button class="btn light" id="applyTeam">Anmäl nytt lag</button><button class="btn light" id="requestTeamChange">Ansök om lagbyte</button></div><div id="teamDirectory" class="team-directory"></div>';
+    const previousSearch = section.querySelector('#directorySearch')?.value || '';
+    section.innerHTML = `
+      <div class="directory-hero">
+        <p>IKSU Brännboll</p>
+        <h1 class="heading">Alla lag &amp; Spelare</h1>
+        <div class="directory-toolbar">
+          <button type="button" class="btn" id="applyTeam">Anmäl nytt lag</button>
+          <button type="button" class="btn light" id="requestTeamChange">Ansök om lagbyte</button>
+        </div>
+      </div>
+      <div class="directory-header">
+        <div><h2>Lagöversikt</h2><p id="directoryCount" role="status"></p></div>
+        <label for="directorySearch">Sök lag eller ort
+          <input id="directorySearch" type="search" placeholder="Sök lagnamn eller hemort" autocomplete="off">
+        </label>
+      </div>
+      <div id="teamDirectory" class="team-directory"></div>`;
     const managed = teams.filter(team => team.team_admin_user_id === currentUserId());
     if (managed.length) {
       const register = document.createElement('button');
-      register.className = 'btn';
+      register.type = 'button';
+      register.className = 'btn light';
       register.textContent = 'Anmäl till cup';
       register.onclick = () => showCupRegistration(managed);
-      section.querySelector('.toolbar').prepend(register);
+      section.querySelector('.directory-toolbar').prepend(register);
     }
     const directory = section.querySelector('#teamDirectory');
-    if (!teams.length) directory.innerHTML = '<div class="card"><p>Inga lag finns registrerade ännu. Anmäl ett lag så kan huvudadministratören granska det.</p></div>';
-    teams.forEach(team => {
-      const card = document.createElement('button'); card.type = 'button'; card.className = 'card team-directory-card';
-      card.innerHTML = `<span class="team-directory-mark">${escape(team.name.slice(0,1).toUpperCase())}</span><span><b>${teamLogos.html(team.id)}${escape(team.name)}</b><small>${escape(team.home_town || 'Hemort saknas')} · ${escape(team.founded_year || 'Startår saknas')}</small><small>${escape(team.short_description || 'Ingen beskrivning ännu.')}</small></span><span class="team-card-arrow">→</span>`;
-      card.onclick = () => openTeam(team.id); directory.append(card);
-    });
+    const search = section.querySelector('#directorySearch');
+    const count = section.querySelector('#directoryCount');
+    search.value = previousSearch;
+    function showTeams() {
+      const query = search.value.trim().toLocaleLowerCase('sv');
+      const visibleTeams = teams.filter(team => [team.name,team.home_town].some(value =>
+        value?.toLocaleLowerCase('sv').includes(query)));
+      count.textContent = query ? visibleTeams.length + ' av ' + teams.length + ' lag' : teams.length + ' lag';
+      directory.replaceChildren();
+      if (!visibleTeams.length) {
+        const empty = document.createElement('p');
+        empty.className = 'directory-empty';
+        empty.textContent = teams.length ? 'Inga lag matchar din sökning.' : 'Inga lag finns registrerade ännu.';
+        directory.append(empty);
+      }
+      for (const team of visibleTeams) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'directory-card';
+        const metadata = [team.home_town,team.founded_year && 'Grundat ' + team.founded_year].filter(Boolean).join(' · ');
+        card.innerHTML = `<span class="directory-mark" aria-hidden="true">${teamLogos.html(team.id)}
+          <span>${escape(team.name.slice(0,1).toUpperCase())}</span></span>
+          <span class="directory-copy"><strong>${escape(team.name)}</strong>
+          ${metadata ? `<small>${escape(metadata)}</small>` : ''}
+          ${team.short_description ? `<span class="directory-description">${escape(team.short_description)}</span>` : ''}</span>
+          <span class="directory-arrow" aria-hidden="true">›</span>`;
+        card.onclick = () => openTeam(team.id);
+        directory.append(card);
+      }
+    }
+    search.oninput = showTeams;
+    showTeams();
     section.querySelector('#applyTeam').onclick = showNewTeamForm;
     section.querySelector('#requestTeamChange').onclick = showMembershipRequest;
   }

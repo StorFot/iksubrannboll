@@ -1,0 +1,31 @@
+#teams{--directory-orange:#b73809;--directory-ink:#282321}
+.directory-hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(23px,5vw,56px);border-radius:24px;color:white;background:linear-gradient(112deg,#9c2a08 4%,#b2390c 55%,#e25015)}
+.directory-hero::before,.directory-hero::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%}
+.directory-hero::before{width:clamp(210px,44vw,570px);aspect-ratio:1;border:2px solid #fff3;right:-10%;top:-85%;box-shadow:0 0 0 30px #fff1,0 0 0 65px #fff1,0 0 0 100px #fff1}
+.directory-hero::after{inset:0;border-radius:0;background:linear-gradient(135deg,transparent 58%,#fff1 58% 64%,transparent 64% 69%,#fff1 69% 70%,transparent 70%)}
+.directory-hero p{margin:0;color:#ffe2d2;font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:800}
+.directory-hero .heading{font-size:clamp(32px,5vw,62px);line-height:1.04;margin:11px 0 23px;max-width:16ch}
+.directory-toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.directory-toolbar .btn{border-radius:999px;background:white;color:#882a08}
+.directory-toolbar .btn.light{background:#ffffff19;color:white;border:1px solid #fff8}
+.directory-toolbar .btn:hover{background:#fce4d5;color:#882a08}
+.directory-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin:25px 0 12px}
+.directory-header h2{margin:0;font:700 23px 'Space Grotesk',sans-serif;color:var(--directory-ink)}
+.directory-header p{margin:3px 0 0;color:#685d57;font-size:13px}
+.directory-header label{width:min(100%,290px);font-size:12px;font-weight:700;color:#544943}
+.directory-header input{display:block;width:100%;margin-top:5px;border:1px solid #ded5d0;border-radius:999px;background:#fff;padding:10px 15px;color:var(--directory-ink);font:inherit;font-size:14px}
+#teams .team-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:11px}
+.directory-card{display:flex;align-items:center;gap:12px;min-width:0;width:100%;min-height:84px;padding:12px 14px;border:1px solid #eee6e0;border-radius:16px;background:#fff;text-align:left;color:var(--directory-ink);font:inherit;cursor:pointer;box-shadow:0 3px 9px #30201b08}
+.directory-card:hover{border-color:#e7926a;background:#fff8f2}
+.directory-card:focus-visible,.directory-header input:focus-visible{outline:2px solid #a4350c;outline-offset:3px}
+.directory-mark{width:52px;height:52px;display:grid;place-items:center;flex:none;border-radius:14px;background:#ffeadc;color:#9e2f09;font:750 22px 'Space Grotesk',sans-serif}
+.directory-mark team-logo{width:42px;height:42px;margin:0;padding:4px;box-shadow:none;background:white;border-radius:10px}
+.directory-mark:has(team-logo img)>span{display:none}
+.directory-copy{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.directory-copy strong{line-height:1.2}
+.directory-copy small,.directory-description{font-size:12px;color:#625854}
+.directory-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.directory-arrow{flex:none;color:#a4340c;background:#fff0e7;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:21px;line-height:1}
+.directory-empty{padding:18px;border:1px solid #e8dfd8;background:#fff;border-radius:14px;margin:0}
+.directory-hero .heading{font-family:'Space Grotesk','DM Sans',system-ui,sans-serif}
+.directory-toolbar .btn{font-family:'DM Sans',system-ui,sans-serif}
