@@ -88,6 +88,12 @@
     tools.prepend(box);
   }
 
+  function cupOverview(stats) {
+    const cup = activeCup();
+    if (!cup) return '';
+    return `<div class="standings-banner"><div><p>Vald cup</p><h2>${esc(cup.name)}</h2></div>
+      <dl>${stats.map(([label,value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></div>`;
+  }
   function renderDraw() {
     const root = document.getElementById('draw');
     const registrations = state.registrations.filter(r => r.status === 'approved');
@@ -98,9 +104,10 @@
       groups.get(group).push(entry);
     }
     const cards = [...groups].sort(([a],[b]) => a.localeCompare(b,'sv',{numeric:true}))
-      .map(([group,names]) => `<article class="cup-data-card"><h3>${esc(group)}</h3>
+      .map(([group,names]) => `<article class="cup-data-card draw-group"><div class="standings-group-head"><h3>${esc(group)}</h3><span>${names.length} lag</span></div>
         <ul>${names.map(team => `<li>${teamLogos.html(team.team_id)}${esc(team.requested_team_name)}</li>`).join('')}</ul></article>`).join('');
     root.innerHTML = cupHeader('Lottning & grupper','Välj cup i listan. Här visas cupens godkända lag och grupper.') +
+      cupOverview([['Godkända lag',registrations.length],['Grupper',[...groups.keys()].filter(name => name !== 'Väntar på gruppindelning').length]]) +
       (cards ? `<div class="cup-data-grid">${cards}</div>` : empty('Inga lag är godkända för den här cupen ännu.')) +
       '<button class="btn light" data-route="matches">Visa spelschema →</button>';
     addDrawControls(root);
@@ -137,14 +144,19 @@
     const editable=isAdmin()&&match.result_status==='pending';
     return `<span class="cup-data-playoff-slot ${editable?'editable':''}" draggable="${editable?'true':'false'}" data-playoff-match="${esc(match.id)}" data-playoff-side="${side}" data-team-id="${esc(teamId||'')}">${teamLogos.html(teamId)}${esc(name)}</span>`;
   }
-  function renderMatches() {
+  function renderMatches(filter = 'all') {
     const root=document.getElementById('matches'); if(!root)return;
-    const groups=[...new Set(state.matches.filter(m=>m.phase==='group').map(m=>m.group_name).filter(Boolean))].sort();
-    const groupPanels=groups.map(g=>`<div class="cup-data-panel"><h2>${esc(g)}</h2>${state.matches.filter(m=>m.phase==='group'&&m.group_name===g).sort((a,b)=>String(a.scheduled_at||'').localeCompare(String(b.scheduled_at||''))).map(m=>matchHtml(m)).join('')}</div>`).join('');
+    const groups=[...new Set(state.matches.filter(m=>m.phase==='group').map(m=>m.group_name || 'Grupp ej angiven'))].sort();
+    const groupPanels=groups.map(g=>`<div class="cup-data-panel"><h2>${esc(g)}</h2>${state.matches.filter(m=>m.phase==='group'&&(m.group_name || 'Grupp ej angiven')===g).sort((a,b)=>String(a.scheduled_at||'').localeCompare(String(b.scheduled_at||''))).map(m=>matchHtml(m)).join('')}</div>`).join('');
     const playoffMatches=state.matches.filter(m=>m.phase==='playoff').sort((a,b)=>(a.playoff_round||0)-(b.playoff_round||0));
     const playoffPanel=playoffMatches.length?`<div class="cup-data-panel"><h2>Slutspel</h2>${playoffMatches.map(m=>matchHtml(m,isAdmin())).join('')}</div>`:'';
-    const content=groupPanels+playoffPanel||empty('Det finns inga matcher i databasen för den här cupen ännu.');
-    root.innerHTML=`${cupHeader('Matcher','Spelschemat och resultat är kopplade till vald cup.')}<div class="cup-data-nav"><button class="active" data-action="filter-matches" data-filter="all">Alla matcher</button><button data-action="filter-matches" data-filter="group">Gruppspel</button><button data-action="filter-matches" data-filter="playoff">Slutspel</button></div><div id="cupMatchList">${content}</div>`;
+    const content = ((filter !== 'playoff' ? groupPanels : '') + (filter !== 'group' ? playoffPanel : '')) || empty('Inga matcher i den här vyn.');
+    const filters = [['all','Alla matcher'],['group','Gruppspel'],['playoff','Slutspel']];
+    root.innerHTML = cupHeader('Spelschema & resultat') +
+      cupOverview([['Matcher',state.matches.length],['Bekräftade resultat',state.matches.filter(m => m.result_status === 'confirmed').length]]) +
+      `<div class="cup-data-nav" aria-label="Filtrera matcher">${filters.map(([id,label]) =>
+        `<button class="${filter === id ? 'active' : ''}" aria-pressed="${filter === id}" data-action="filter-matches" data-filter="${id}">${label}</button>`).join('')}</div>
+        <div id="cupMatchList">${content}</div>`;
   }
   function renderTables() {
     const root=document.getElementById('table'); if(!root)return;
@@ -157,10 +169,8 @@
     const adminSettings=isAdmin()&&groups.length?`<div class="cup-data-panel"><h2>Slutspelsplatser</h2><p>Välj hur många lag som går vidare från varje grupp.</p>${groups.map(g=>{const a=state.advancement.find(x=>x.group_name===g);return `<div class="cup-data-row"><strong>${esc(g)}</strong><div class="cup-data-inline"><input type="number" min="1" max="25" value="${a?.teams_qualifying||2}" data-qualifiers="${esc(g)}"><span class="cup-data-muted">lag vidare</span></div></div>`}).join('')}<button class="btn" data-action="save-qualifiers">Spara platser per grupp</button> <button class="btn light" data-action="generate-playoffs">Skapa/uppdatera slutspel</button></div>`:'';
     const completed = state.matches.filter(m => m.phase === 'group' && m.result_status === 'confirmed').length;
     const matches = state.matches.filter(m => m.phase === 'group').length;
-    const cup = activeCup();
     root.innerHTML = cupHeader('Tabell & slutspel', 'Varje vinst i gruppspelet ger 1 poäng.') +
-      (cup ? `<div class="standings-banner"><div><p>Vald cup</p><h2>${esc(cup.name)}</h2></div>
-        <dl><div><dt>Grupper</dt><dd>${groups.length}</dd></div><div><dt>Bekräftade gruppmatcher</dt><dd>${completed} / ${matches}</dd></div></dl></div>` : '') +
+      cupOverview([['Grupper',groups.length],['Bekräftade gruppmatcher',completed + ' / ' + matches]]) +
       `<section class="standings-section"><h2>Gruppspel</h2>
       ${tables ? '<p class="standings-key">Orange placeringar visar vilka lag som ligger på slutspelsplats.</p>' : ''}
       <div class="standings-grid">${tables || empty('Gruppindelning och godkända lag visas när arrangören har placerat lagen i grupper.')}</div></section>
@@ -415,8 +425,9 @@
     }
     if(action==='adjust-result'){adjustDialog(button.dataset.report);return;}
     if(action==='filter-matches'){
-      const filter=button.dataset.filter;const list=document.getElementById('cupMatchList');
-      if(list){const rows=state.matches.filter(m=>filter==='all'||m.phase===filter);list.innerHTML=rows.length?rows.map(m=>matchHtml(m)).join(''):'<p class="cup-data-muted">Inga matcher i den här vyn.</p>';}
+      const filter = button.dataset.filter;
+      renderMatches(filter);
+      document.querySelector('#matches [aria-pressed="true"]')?.focus();
     }
   });
   document.addEventListener('dragstart',event=>{
