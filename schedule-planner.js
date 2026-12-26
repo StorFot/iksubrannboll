@@ -45,7 +45,13 @@
     const close = dialog.querySelector('[data-close]');
     dialog.querySelector('[data-cup-name]').textContent = cup.name + ' · Gruppspel';
     const scheduled = eligible.map(m => Date.parse(m.scheduled_at)).filter(Number.isFinite);
-    inputs.start.value = scheduled.length ? local(Math.min(...scheduled)) : local(Date.now()).slice(0,10) + 'T09:00';
+    inputs.start.value = scheduled.length ? local(Math.min(...scheduled))
+      : cup.event_start_local ? cup.event_start_local.slice(0,16) : local(Date.now()).slice(0,10) + 'T09:00';
+    inputs.duration.value = cup.planned_duration ?? 24;
+    inputs.step.value = cup.planned_interval ?? 30;
+    inputs.fields.value = cup.planned_fields ?? 1;
+    inputs.lunch.value = cup.planned_lunch_start?.slice(0,5) || '12:00';
+    inputs.pause.value = cup.planned_lunch_minutes ?? 45;
     let rows = [], settings, saving = false;
 
     function clear() {
