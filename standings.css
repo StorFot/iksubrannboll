@@ -42,3 +42,11 @@
 #cups .cup-registration-list .cup-data-row{min-width:0;padding:10px 12px;border:1px solid #eee8e2;border-radius:10px;overflow-wrap:anywhere;flex-wrap:wrap}
 #cups .cup-registration-list .cup-data-row:nth-child(4n+3 of .cup-data-row),
 #cups .cup-registration-list .cup-data-row:nth-child(4n+4 of .cup-data-row){background:#faf9f8}
+@media(min-width:1000px){
+  #cups .cup-registration-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #cups .cup-registration-list .cup-data-row:nth-child(n of .cup-data-row){background:transparent}
+  #cups .cup-registration-list .cup-data-row:nth-child(8n+5 of .cup-data-row),
+  #cups .cup-registration-list .cup-data-row:nth-child(8n+6 of .cup-data-row),
+  #cups .cup-registration-list .cup-data-row:nth-child(8n+7 of .cup-data-row),
+  #cups .cup-registration-list .cup-data-row:nth-child(8n+8 of .cup-data-row){background:#faf9f8}
+}
