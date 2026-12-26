@@ -127,7 +127,8 @@ body .page .directory-hero { background: var(--rail); }
   min-width: 0;
   width: 100%;
   height: auto;
-  background: white;
+  filter: brightness(0) invert(1);
+  background: transparent;
 }
 #sidebar #closeMenu { flex: none; }
 #sidebar :is(summary,.nav > button) {
