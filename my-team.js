@@ -1,6 +1,6 @@
 (() => {
   const palette = [
-    ['Orange','#ea5623'], ['Röd','#ce3045'], ['Rosa','#c33780'], ['Lila','#8441bf'],
+    ['Orange','var(--site-orange)'], ['Röd','#ce3045'], ['Rosa','#c33780'], ['Lila','#8441bf'],
     ['Indigo','#514ac4'], ['Blå','#2463c4'], ['Havsblå','#007ca0'], ['Turkos','#007e78'],
     ['Grön','#267449'], ['Oliv','#71791d'], ['Guld','#b57504'], ['Grafit','#394455']
   ];

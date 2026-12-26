@@ -1,5 +1,5 @@
 .cup-create-form fieldset{margin:18px 0;padding:16px;border:1px solid #e8dfd8;border-radius:16px;background:white;min-width:0}
-.cup-create-form legend{font-weight:750;color:#8f2f03;padding:0 6px}
+.cup-create-form legend{font-weight:750;color:var(--action);padding:0 6px}
 .cup-create-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:10px 0}
 .cup-create-form label{display:block;font-size:13px;font-weight:650}
 .cup-create-form input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;margin-top:5px;border:1px solid #ddd2c9;border-radius:8px;padding:8px 10px;background:white;color:#292724;font:inherit}

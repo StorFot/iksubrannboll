@@ -3,16 +3,18 @@
   --muted: #626262;
   --paper: #f2f2f2;
   --line: #dedede;
-  --accent: #ff581c;
-  --action: #bd3709;
+  --site-orange: #ff581c;
+  --orange-tint: color-mix(in srgb, var(--site-orange) 12%, white);
+  --orange-light: color-mix(in srgb, var(--site-orange) 55%, white);
+  --action: color-mix(in srgb, var(--site-orange) 73%, black);
   --green: var(--action);
-  --orange: var(--accent);
+  --orange: var(--site-orange);
   --surface: #fff;
   --rail: #151515;
   --card-radius: 22px;
 }
 
-.shell { --menu-accent: var(--accent); --menu-text: #f5f5f5; background: var(--paper); }
+.shell { --menu-accent: var(--site-orange); --menu-text: #f5f5f5; background: var(--paper); }
 #sidebar {
   width: 238px;
   background: var(--rail);
@@ -24,19 +26,19 @@
 #sidebar :is(summary,.nav > button):hover { background: #272727; }
 #sidebar .tile { background: #252525; color: #bfbfbf; }
 #sidebar :is(.active,details:has(.active) summary) .tile {
-  background: var(--accent);
+  background: var(--site-orange);
   color: #151515;
   box-shadow: none;
 }
 #sidebar :is(.subnav,.sidebottom) { border-color: #3b3b3b; }
 #sidebar .subnav button, #sidebar .sidebottom > .details { color: #c1c1c1; }
-#sidebar .subnav button:is(:hover,.active) { background: #2b2b2b; color: #ffaf8e; }
-#sidebar :focus-visible { outline-color: #ffaf8e; }
-#closeMenu { color: #ffaf8e; }
+#sidebar .subnav button:is(:hover,.active) { background: #2b2b2b; color: var(--orange-light); }
+#sidebar :focus-visible { outline-color: var(--orange-light); }
+#closeMenu { color: var(--orange-light); }
 .shell .main .top { background: transparent; border-bottom-color: var(--line); }
 .shell #crumb { color: var(--ink); }
 .heading { font-size: clamp(29px, 4vw, 46px); line-height: 1.08; }
-.eyebrow { color: #9c2c08; }
+.eyebrow { color: var(--action); }
 .auth-screen { background: #e9e9e9; }
 .auth-box { border-radius: 28px; box-shadow: 0 16px 48px #0001; }
 body .btn:not(.light), body .lottery .btn:not(.light) {
@@ -44,7 +46,7 @@ body .btn:not(.light), body .lottery .btn:not(.light) {
   color: white;
   border-radius: 999px;
 }
-body .btn:not(.light):hover:not(:disabled) { background: #982a05; }
+body .btn:not(.light):hover:not(:disabled) { filter: brightness(.9); }
 body .btn.light { border-radius: 999px; }
 body :is(button,input,select,textarea,a,summary):focus-visible {
   outline: 2px solid var(--action);
@@ -60,13 +62,13 @@ body :is(.page,.auth-box,.modal) :is(input:not([type=checkbox],[type=radio],[typ
 }
 body :is(#table,#matches,#draw,#cups) {
   --stand-ink: var(--rail);
-  --stand-accent: var(--accent);
+  --stand-accent: var(--site-orange);
   --stand-line: var(--line);
 }
-body .standings-banner { border-radius: var(--card-radius); border-left-color: var(--accent); }
+body .standings-banner { border-radius: var(--card-radius); border-left-color: var(--site-orange); }
 .standings-group-head { background: #f1f1f1; }
 body .directory-hero { background: var(--rail); }
-body .directory-hero::before { border-color: #ff581c80; }
+body .directory-hero::before { border-color: color-mix(in srgb, var(--site-orange) 50%, transparent); }
 body .directory-hero::after { display: none; }
 body .cup-data-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); }
 
@@ -87,7 +89,7 @@ body .cup-data-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,240
 }
 .home-dashboard .hero::after { content: none; }
 .home-dashboard .hero h2 { font-size: clamp(24px, 3.8vw, 42px); overflow-wrap: anywhere; }
-.home-dashboard .hero small { color: #ffac89; }
+.home-dashboard .hero small { color: var(--orange-light); }
 .home-dashboard .cup-data-kpis { display: contents; }
 .home-dashboard .cup-data-kpi {
   min-height: 126px;
@@ -99,7 +101,7 @@ body .cup-data-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,240
 }
 .home-dashboard .cup-data-kpi b { color: var(--ink); font-size: clamp(22px, 3.3vw, 43px); overflow-wrap: anywhere; }
 .home-dashboard .cup-data-kpi span { order: -1; color: #515151; font-size: 13px; }
-.home-dashboard .home-capacity { grid-column: 3; grid-row: 1; background: var(--accent); border-color: transparent; }
+.home-dashboard .home-capacity { grid-column: 3; grid-row: 1; background: var(--site-orange); border-color: transparent; }
 .home-dashboard .home-capacity span { color: #23150f; }
 .home-capacity progress { width: 100%; height: 8px; border: 0; border-radius: 99px; overflow: hidden; background: #ffffff75; color: var(--rail); }
 .home-capacity progress::-webkit-progress-bar { background: #ffffff75; }

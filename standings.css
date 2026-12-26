@@ -1,6 +1,6 @@
-:is(#table,#matches,#draw,#cups){--stand-accent:#e64d08;--stand-ink:#28282b;--stand-line:#e8e7e5}
+:is(#table,#matches,#draw,#cups){--stand-accent:var(--site-orange);--stand-ink:#28282b;--stand-line:#e8e7e5}
 :is(#table,#matches,#draw) .cup-data-cup-select select{background:#fff;border:1px solid #ccc9c5;border-radius:999px;padding:8px 14px;color:var(--stand-ink)}
-:is(#table,#matches,#draw,#cups) .standings-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;background:var(--stand-ink);color:#fff;border-radius:18px;padding:clamp(20px,4vw,36px);border-left:6px solid #ff601c}
+:is(#table,#matches,#draw,#cups) .standings-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;background:var(--stand-ink);color:#fff;border-radius:18px;padding:clamp(20px,4vw,36px);border-left:6px solid var(--site-orange)}
 .standings-banner h2{margin:0;font:700 clamp(24px,4vw,40px) 'Space Grotesk',sans-serif}
 .standings-banner p,.standings-banner dt{margin:0;color:#e3ddd8;font-size:12px}
 .standings-banner dl{display:flex;gap:12px;flex-wrap:wrap;margin:0}
@@ -13,19 +13,19 @@
 :is(#table,#matches,#draw) .standings-group{padding:0;margin:0;overflow:hidden;border-color:var(--stand-line)}
 .standings-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#f4f3f1;border-bottom:1px solid var(--stand-line)}
 .standings-group-head h3{margin:0;font-size:16px}
-.standings-group-head span,.bracket-status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:#ffede1;color:#8b3009}
+.standings-group-head span,.bracket-status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--orange-tint);color:#8b3009}
 :is(#table,#matches,#draw) .cup-data-table :is(th,td){font-variant-numeric:tabular-nums}
 :is(#table,#matches,#draw) .cup-data-table td:nth-child(2){min-width:105px;white-space:normal;overflow-wrap:anywhere;font-weight:650}
 :is(#table,#matches,#draw) .cup-data-table tr:nth-child(even){background:#faf9f8}
 :is(#table,#matches,#draw) .rank{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#eeecea;color:#424044}
-:is(#table,#matches,#draw) .qualifying .rank{background:#ffdfca;color:#8d2b00}
+:is(#table,#matches,#draw) .qualifying .rank{background:var(--orange-tint);color:#8d2b00}
 :is(#table,#matches,#draw) .points{color:#892b04;font-size:15px}
 :is(#table,#matches,#draw) .cup-data-round h3{display:inline-block;background:var(--stand-ink);color:white;border-radius:999px;padding:6px 12px;margin:0}
 :is(#table,#matches,#draw) .cup-data-game{background:#f8f7f6;border:1px solid var(--stand-line);border-left:3px solid var(--stand-accent);padding:10px}
 :is(#table,#matches,#draw) .bracket-status.confirmed{background:#e2eee3;color:#255831}
-:is(#table,#matches,#draw,#cups) .btn{border-radius:999px;background:#a63500;color:white}
-:is(#table,#matches,#draw,#cups) .btn.light{background:white;color:#8f2f03;border:1px solid #b74916}
-:is(#table,#matches,#draw,#cups) :focus-visible{outline:2px solid #a63500;outline-offset:3px}
+:is(#table,#matches,#draw,#cups) .btn{border-radius:999px;background:var(--action);color:white}
+:is(#table,#matches,#draw,#cups) .btn.light{background:white;color:var(--action);border:1px solid var(--action)}
+:is(#table,#matches,#draw,#cups) :focus-visible{outline:2px solid var(--action);outline-offset:3px}
 :is(#draw,#cups) .standings-banner{margin-bottom:20px}
 :is(#draw,#cups) :is(.draw-group,.cup-choice){padding:0;overflow:hidden}
 :is(#draw,#cups) :is(.draw-group,.cup-choice) h3{margin:0;border:0;padding:0}
