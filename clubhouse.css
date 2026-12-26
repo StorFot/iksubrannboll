@@ -41,25 +41,21 @@ body .page .directory-hero { background: var(--rail); }
 }
 .home-dashboard .hero h2 { font-weight: 500; }
 .home-dashboard .hero :is(small,p) { color: #d3d3d3; }
+.home-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 10px;
+}
+.home-metric { display: grid; justify-items: center; gap: 7px; text-align: center; }
+.home-metric:first-child { grid-column: 1 / -1; }
 .home-dashboard .home-ring {
-  align-self: center;
-  width: min(75%, 180px);
+  width: min(100%, 96px);
   background: conic-gradient(var(--site-orange) var(--completion), #383838 0);
 }
+.home-metric:first-child .home-ring { width: min(100%, 142px); }
 .home-ring > div { background: var(--rail); }
-.home-dashboard .home-capacity {
-  grid-area: auto;
-  background: #242424;
-  color: white;
-  min-height: 0;
-  border: 0;
-  border-radius: 18px;
-}
-.home-dashboard .home-capacity :is(b,span) { color: white; }
-.home-capacity progress { background: #414141; color: var(--site-orange); }
-.home-capacity progress::-webkit-progress-bar { background: #414141; }
-.home-capacity progress::-webkit-progress-value { background: var(--site-orange); }
-.home-capacity progress::-moz-progress-bar { background: var(--site-orange); }
+.home-metric .home-ring b { font-size: clamp(17px, 2vw, 24px); }
+.home-metric > span { color: #ddd; font-size: 13px; }
 .home-dashboard .home-fixtures { grid-area: fixtures; }
 .home-dashboard .home-results { grid-area: results; }
 .home-shortcuts {

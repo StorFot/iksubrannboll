@@ -162,7 +162,15 @@
       (Date.parse(b.updated_at || b.scheduled_at) || 0) - (Date.parse(a.updated_at || a.scheduled_at) || 0))
       .slice(0,3);
     const capacity = cup?.max_teams || 25;
-    const completion = state.matches.length ? Math.round(results.length / state.matches.length * 100) : 0;
+    const approved = state.registrations.filter(entry => entry.status === 'approved');
+    const grouped = approved.filter(entry => entry.group_name?.trim()).length;
+    const ring = (count, total, label) => {
+      const percent = total ? Math.min(100, count / total * 100) : 0;
+      return `<div class="home-metric" role="img" aria-label="${label}: ${count} av ${total}">
+        <div class="home-ring" style="--completion:${percent}%"><div><b>${count}/${total}</b></div></div>
+        <span>${label}</span>
+      </div>`;
+    };
     root.innerHTML = `<div class="eyebrow">IKSU Brännboll · ${cup?.year || new Date().getFullYear()}</div>
       <h1 class="heading">Översikt</h1>
       ${cup ? `<div class="home-dashboard">
@@ -175,12 +183,11 @@
           <small>${esc(statusText(cup.status))}</small><h2>${esc(cup.name)}</h2>
           ${cup.event_start_local || cup.venue_name ? `<p>${[cup.event_start_local?.replace('T',' ').slice(0,16), cup.venue_name].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
           </div>
-          <div class="home-ring" style="--completion:${completion}%" role="img"
-            aria-label="${results.length} av ${state.matches.length} matcher har resultat">
-            <div><b>${results.length}/${state.matches.length}</b><span>matchresultat</span></div>
+          <div class="home-metrics">
+            ${ring(results.length, state.matches.length, 'Matcher med resultat')}
+            ${ring(activeTeams, capacity, 'Fyllda lagplatser')}
+            ${ring(grouped, approved.length, 'Godkända lag i grupp')}
           </div>
-          <div class="cup-data-kpi home-capacity"><b>${activeTeams} / ${capacity}</b><span>Anmälda lag</span>
-            <progress aria-label="Anmälda lag av max antal lag" value="${activeTeams}" max="${capacity}"></progress></div>
         </div>
         <section class="cup-data-panel home-fixtures"><h2>Kommande matcher</h2>
           ${upcoming.length ? upcoming.map(match => matchHtml(match)).join('') : '<p class="cup-data-muted">Inga kommande matcher har en starttid ännu.</p>'}
