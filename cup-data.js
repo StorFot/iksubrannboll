@@ -166,17 +166,19 @@
     root.innerHTML = `<div class="eyebrow">IKSU Brännboll · ${cup?.year || new Date().getFullYear()}</div>
       <h1 class="heading">Översikt</h1>
       ${cup ? `<div class="home-dashboard">
+        <nav class="home-shortcuts" aria-label="Cupgenvägar">
+          ${cup.status === 'registration_open' ? '<button data-route="cups"><span aria-hidden="true">↗</span>Cup­anmälan</button>' : ''}
+          <button data-route="draw"><span aria-hidden="true">↗</span>Grupper</button>
+          <button data-route="matches"><span aria-hidden="true">↗</span>Spelschema</button>
+        </nav>
         <div class="hero"><div class="home-hero-copy">
           <small>${esc(statusText(cup.status))}</small><h2>${esc(cup.name)}</h2>
           ${cup.event_start_local || cup.venue_name ? `<p>${[cup.event_start_local?.replace('T',' ').slice(0,16), cup.venue_name].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
-          <div class="cup-data-actions">
-            ${cup.status === 'registration_open' ? '<button class="btn" data-route="cups">Öppna anmälan</button>' : ''}
-            <button class="btn light" data-route="draw">Visa grupper</button>
-          </div></div>
-          <div class="home-ring" style="--completion:${completion}%" aria-hidden="true">
+          </div>
+          <div class="home-ring" style="--completion:${completion}%" role="img"
+            aria-label="${results.length} av ${state.matches.length} matcher har resultat">
             <div><b>${results.length}/${state.matches.length}</b><span>matchresultat</span></div>
-          </div></div>
-        <div class="cup-data-kpis">
+          </div>
           <div class="cup-data-kpi home-capacity"><b>${activeTeams} / ${capacity}</b><span>Anmälda lag</span>
             <progress aria-label="Anmälda lag av max antal lag" value="${activeTeams}" max="${capacity}"></progress></div>
         </div>
