@@ -70,3 +70,27 @@
 #signupHelp{font-size:13px;color:#664331;line-height:1.45;margin:10px 0 0}
 #signupHelp:empty,#signupChoice [hidden]{display:none}
 .auth-screen .auth-box{min-width:0}
+
+#myTeam .mt{--tint:color-mix(in srgb,var(--accent) 12%,white);font-family:'DM Sans',system-ui,sans-serif}
+#myTeam .mt-banner{isolation:isolate;position:relative;background:linear-gradient(130deg,var(--deep) 10%,var(--accent) 135%);box-shadow:0 12px 30px -15px var(--deep)}
+#myTeam .mt-banner::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 105%,#ffffff38,transparent 58%)}
+#myTeam .mt-copy :is(h1,h2){font-family:'Space Grotesk',system-ui,sans-serif}
+#myTeam .mt-numbers span{background:#ffffff19;border:1px solid #fff4}
+#myTeam .mt-media{margin:16px;border-radius:20px;overflow:hidden;background:radial-gradient(circle,#fff4,transparent 63%),repeating-radial-gradient(circle,transparent 0 38px,#fff2 39px 40px)}
+#myTeam .mt-emblem{background:#fff3;box-shadow:0 12px 30px #0003}
+#myTeam .mt-photo{background:transparent}
+.mt-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.mt-shortcuts button{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #eae5e2;border-radius:17px;background:#fff;color:var(--deep);font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 12px #28202d08}
+.mt-shortcuts button:hover{background:var(--tint)}
+.mt-shortcuts button>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--tint);font-size:20px}
+#myTeam .mt :focus-visible{outline:2px solid var(--deep);outline-offset:3px}
+#myTeam .mt-card{box-shadow:0 6px 18px #28202d08;scroll-margin-top:16px}
+#myTeam :is(#mt-cups,#mt-players) .mt-row{background:#faf9f8;border:0;border-radius:13px;padding:10px;margin:9px 0}
+#myTeam :is(#mt-cups,#mt-players) .mt-row:nth-child(even){background:var(--tint)}
+#myTeam .mt .btn{border-radius:999px;font-family:'DM Sans',system-ui,sans-serif}
+@media(max-width:600px){
+  #myTeam .mt-media{margin:0 12px 12px}
+  .mt-shortcuts{gap:6px}
+  .mt-shortcuts button{flex-direction:column;justify-content:center;text-align:center;padding:8px 4px;gap:6px;font-size:12px}
+  .mt-shortcuts button>span{width:32px;height:32px}
+}

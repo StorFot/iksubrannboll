@@ -174,20 +174,32 @@
           <button type="button" class="btn light" data-remove>Ta bort bild</button>
           <p role="status"></p><div class="mt-actions"><button type="submit" class="btn">Spara utseende</button>
           <button type="button" class="btn light" data-cancel>Avbryt</button></div></fieldset></form>`:''}
+        <nav class="mt-shortcuts" aria-label="Genvägar på lagsidan">
+          <button type="button" data-jump="mt-cups"><span aria-hidden="true">★</span><strong>Våra cuper</strong></button>
+          <button type="button" data-jump="mt-players"><span aria-hidden="true">☷</span><strong>Spelartrupp</strong></button>
+          <button type="button" data-jump="mt-about"><span aria-hidden="true">ℹ</span><strong>Om laget</strong></button>
+        </nav>
         <div class="mt-layout"><div>
-          <article class="mt-card"><h2>Om laget</h2><p>${esc(team.short_description || 'Ingen beskrivning ännu.')}</p>
+          <article class="mt-card" id="mt-about" tabindex="-1"><h2>Om laget</h2><p>${esc(team.short_description || 'Ingen beskrivning ännu.')}</p>
           <small>Lagadministratör</small><p>${esc(profiles.find(p=>p.id===admin)?.full_name || (admin?'Namn saknas':'Ej utsedd'))}</p>
           ${manage && requests.count ? `<p><b>${requests.count === 1 ? '1 ny medlemsansökan' : requests.count + ' nya medlemsansökningar'}</b></p>` : ''}
           ${manage ? '<button class="btn light" data-logo>Ändra laglogotyp</button>' : ''}
           <button class="btn light" data-team>${manage?(requests.count?'Granska ansökningar':'Hantera laget'):'Visa lagprofil'} →</button></article>
-          <article class="mt-card"><h2>Våra cuper</h2>
-          ${cups.map(r=>`<div class="mt-row"><div><b>${esc(r.cups?.name || 'Cup')}</b><small>${esc([r.cups?.year,r.group_name].filter(Boolean).join(' · '))}</small></div>
+          <article class="mt-card" id="mt-cups" tabindex="-1"><h2>Våra cuper</h2>
+          ${cups.map(r=>`<div class="mt-row"><span class="mt-avatar" aria-hidden="true">★</span><div><b>${esc(r.cups?.name || 'Cup')}</b><small>${esc([r.cups?.year,r.group_name].filter(Boolean).join(' · '))}</small></div>
           <span class="mt-tag">${r.status==='pending'?'Väntar på svar':r.cups?.status==='complete'?'Avslutad':r.cups?.status==='cancelled'?'Inställd':'Godkänd'}</span></div>`).join('') || '<p>Inga cupanmälningar ännu.</p>'}
           <button class="btn" data-cup>${manage?'Anmäl till cup':'Visa alla cuper'} →</button></article>
-        </div><article class="mt-card"><div class="mt-head"><h2>Spelartrupp</h2><span class="mt-tag">${ids.length} / 13</span></div>
+        </div><article class="mt-card" id="mt-players" tabindex="-1"><div class="mt-head"><h2>Spelartrupp</h2><span class="mt-tag">${ids.length} / 13</span></div>
         ${players.map(p=>`<div class="mt-row"><span class="mt-avatar">${initials(p.full_name||'?')}</span><div><b>${teamLogos.html(id)}${esc(p.full_name||'Spelare')}${p.id===user?' (du)':''}</b>
           <small>${esc([p.id===admin?'Lagadmin':'',p.batting_style,p.started_year && 'Sedan '+p.started_year].filter(Boolean).join(' · '))}</small></div></div>`).join('')}
         ${ids.length>players.length?'<p>Alla spelarprofiler är inte tillgängliga.</p>':''}</article></div>`;
+      root.querySelectorAll('[data-jump]').forEach(button => {
+        button.onclick = () => {
+          const section = root.querySelector('#' + button.dataset.jump);
+          section.focus({preventScroll:true});
+          section.scrollIntoView({block:'start'});
+        };
+      });
       if (manage) root.querySelector('[data-logo]').onclick = () => teamLogos.edit(team);
       root.querySelector('[data-team]').onclick = () => openTeam(id);
       root.querySelector('[data-cup]').onclick = () => manage ? register(team) : go('cups');
