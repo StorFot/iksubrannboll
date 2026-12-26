@@ -97,6 +97,65 @@
     return `<div class="standings-banner"><div><p>${cup.id ? 'Vald cup' : 'Cupöversikt'}</p><h2>${esc(cup.name)}</h2></div>
       <dl>${stats.map(([label,value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></div>`;
   }
+  function pdfButtons(kind) {
+    return `<div class="lot-tools">
+      <button class="btn light" data-action="download-cup-pdf" data-kind="${kind}">Ladda ner PDF</button>
+      <button class="btn" data-action="publish-cup-pdf" data-kind="${kind}">Publicera PDF</button>
+    </div>`;
+  }
+  function drawGroups() {
+    const groups = new Map();
+    for (const entry of state.registrations.filter(entry => entry.status === 'approved' && entry.group_name?.trim())) {
+      const group = entry.group_name.trim();
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(entry.requested_team_name);
+    }
+    return [...groups].sort(([a],[b]) => a.localeCompare(b,'sv',{numeric:true}));
+  }
+  function playoffMatches() {
+    return state.matches.filter(m => m.phase === 'playoff')
+      .sort((a,b) => (a.playoff_round||0)-(b.playoff_round||0) || (a.bracket_position||0)-(b.bracket_position||0));
+  }
+  function playoffRound(match) {
+    return match.round_name || `Runda ${match.playoff_round}`;
+  }
+  function exportCupPdf(kind, publish) {
+    const cup = activeCup();
+    if (!isAdmin() || !cup || loadedCupId !== cup.id) return;
+    const label = kind === 'groups' ? 'Gruppindelning' : 'Slutspelsträd';
+    const sections = kind === 'groups' ? drawGroups().map(([name,rows]) => ({name,rows})) : [];
+    if (kind === 'playoff') {
+      const matches = playoffMatches();
+      for (const [index, round] of [...new Set(matches.map(playoffRound))].entries()) {
+        const name = round || `Omgång ${index+1}`;
+        const rows = matches.filter(match => playoffRound(match) === round).map(match => {
+          const home = state.teams.get(match.home_team_id)?.name || 'Lag ej tilldelat';
+          const away = state.teams.get(match.away_team_id)?.name || 'Lag ej tilldelat';
+          const result = match.result_status === 'confirmed' ? `${match.home_score} – ${match.away_score}` : statusText(match.result_status);
+          return `${home} – ${away}  ·  ${result}` +
+            (match.scheduled_at ? `  ·  ${dateLabel(match.scheduled_at)}` : '') +
+            (match.field_name ? `  ·  ${match.field_name}` : '');
+        });
+        sections.push({name,rows});
+      }
+    }
+    if (!sections.length) return;
+    const pdf = window.createCupPdf({cup,label,sections});
+    if (publish) {
+      window.openConnectedNewsEditor({
+        title: `${label} – ${cup.name}`,
+        message: `Här är ${label.toLocaleLowerCase('sv-SE')} för ${cup.name}.`,
+        pdf
+      });
+    } else {
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = pdf.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+  }
   function renderDraw() {
     const root = document.getElementById('draw');
     const registrations = state.registrations.filter(r => r.status === 'approved');
@@ -111,6 +170,7 @@
         <ul>${names.map(team => `<li>${teamLogos.html(team.team_id)}${esc(team.requested_team_name)}</li>`).join('')}</ul></article>`).join('');
     root.innerHTML = cupHeader('Lottning & grupper','Välj cup i listan. Här visas cupens godkända lag och grupper.') +
       cupOverview([['Godkända lag',registrations.length],['Grupper',[...groups.keys()].filter(name => name !== 'Väntar på gruppindelning').length]]) +
+      (isAdmin() && loadedCupId === state.cupId && drawGroups().length ? pdfButtons('groups') : '') +
       (cards ? `<div class="cup-data-grid">${cards}</div>` : empty('Inga lag är godkända för den här cupen ännu.')) +
       '<button class="btn light" data-route="matches">Visa spelschema →</button>';
     addDrawControls(root);
@@ -259,9 +319,9 @@
     const groups=[...new Set(state.standings.map(s=>s.group_name).filter(Boolean))].sort();
     const qualifying = group => state.advancement.find(entry => entry.group_name === group)?.teams_qualifying ?? 2;
     const tables=groups.map(g=>`<div class="cup-data-panel standings-group"><div class="standings-group-head"><h3>${esc(g)}</h3><span>${qualifying(g)} går vidare</span></div><div class="cup-data-table-wrap"><table class="cup-data-table"><thead><tr><th>#</th><th>Lag</th><th>SM</th><th>V</th><th>F</th><th>Gjorda</th><th>Insläppta</th><th>Poäng</th></tr></thead><tbody>${state.standings.filter(s=>s.group_name===g).map(s=>`<tr class="${s.group_position <= qualifying(g) ? 'qualifying' : ''}"><td><span class="rank">${s.group_position}</span></td><td>${teamLogos.html(s.team_id)}${esc(s.team_name)}</td><td>${s.played}</td><td>${s.wins}</td><td>${s.losses}</td><td>${s.points_for}</td><td>${s.points_against}</td><td><strong class="points">${s.points}</strong></td></tr>`).join('')}</tbody></table></div></div>`).join('');
-    const playoff=state.matches.filter(m=>m.phase==='playoff').sort((a,b)=>(a.playoff_round||0)-(b.playoff_round||0)||(a.bracket_position||0)-(b.bracket_position||0));
-    const rounds=[...new Set(playoff.map(m=>m.round_name||`Runda ${m.playoff_round}`))];
-    const bracket=playoff.length?`<div class="cup-data-bracket" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled">${rounds.map(r=>`<section class="cup-data-round"><h3>${esc(r)}</h3>${playoff.filter(m=>(m.round_name||`Runda ${m.playoff_round}`)===r).map(m=>`<div class="cup-data-game">${playoffSlot(m,'home')}${playoffSlot(m,'away')}<small class="bracket-status ${m.result_status === 'confirmed' ? 'confirmed' : ''}">${m.result_status==='confirmed'?`${m.home_score} – ${m.away_score}`:statusText(m.result_status)}</small></div>`).join('')}</section>`).join('')}</div>`:empty('Slutspelsträdet skapas när alla gruppmatcher har bekräftade resultat.');
+    const playoff=playoffMatches();
+    const rounds=[...new Set(playoff.map(playoffRound))];
+    const bracket=playoff.length?`<div class="cup-data-bracket" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled">${rounds.map(r=>`<section class="cup-data-round"><h3>${esc(r)}</h3>${playoff.filter(m=>playoffRound(m)===r).map(m=>`<div class="cup-data-game">${playoffSlot(m,'home')}${playoffSlot(m,'away')}<small class="bracket-status ${m.result_status === 'confirmed' ? 'confirmed' : ''}">${m.result_status==='confirmed'?`${m.home_score} – ${m.away_score}`:statusText(m.result_status)}</small></div>`).join('')}</section>`).join('')}</div>`:empty('Slutspelsträdet skapas när alla gruppmatcher har bekräftade resultat.');
     const adminSettings=isAdmin()&&groups.length?`<div class="cup-data-panel"><h2>Slutspelsplatser</h2><p>Välj hur många lag som går vidare från varje grupp.</p>${groups.map(g=>{const a=state.advancement.find(x=>x.group_name===g);return `<div class="cup-data-row"><strong>${esc(g)}</strong><div class="cup-data-inline"><input type="number" min="1" max="25" value="${a?.teams_qualifying||2}" data-qualifiers="${esc(g)}"><span class="cup-data-muted">lag vidare</span></div></div>`}).join('')}<button class="btn" data-action="save-qualifiers">Spara platser per grupp</button> <button class="btn light" data-action="generate-playoffs">Skapa/uppdatera slutspel</button></div>`:'';
     const completed = state.matches.filter(m => m.phase === 'group' && m.result_status === 'confirmed').length;
     const matches = state.matches.filter(m => m.phase === 'group').length;
@@ -270,7 +330,7 @@
       `<section class="standings-section"><h2>Gruppspel</h2>
       ${tables ? '<p class="standings-key">Orange placeringar visar vilka lag som ligger på slutspelsplats.</p>' : ''}
       <div class="standings-grid">${tables || empty('Gruppindelning och godkända lag visas när arrangören har placerat lagen i grupper.')}</div></section>
-      <section class="cup-data-panel standings-section"><h2>Slutspelsträd</h2>${bracket}</section>${adminSettings}`;
+      <section class="cup-data-panel standings-section"><h2>Slutspelsträd</h2>${isAdmin() && loadedCupId === state.cupId && playoff.length ? pdfButtons('playoff') : ''}${bracket}</section>${adminSettings}`;
   }
   const testTeamNames = Array.from({length:20}, (_,i) =>
     'Testcup · Testlag ' + String(i+1).padStart(2,'0'));
@@ -453,6 +513,11 @@
     const routeButton=event.target.closest('[data-route]');if(routeButton){route(routeButton.dataset.route);return;}
     const button=event.target.closest('[data-action]');if(!button)return;
     const action=button.dataset.action;
+    if (action === 'download-cup-pdf' || action === 'publish-cup-pdf') {
+      try { exportCupPdf(button.dataset.kind, action === 'publish-cup-pdf'); }
+      catch (error) { msg(error.message, 'error'); }
+      return;
+    }
     if(action==='choose-cup'){state.cupId=button.dataset.cup;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();renderAll();if(button.dataset.destination)route(button.dataset.destination);return;}
     if(action==='register-managed-team'){window.registerManagedTeam(button.dataset.cup);return;}
     if(action==='report'){

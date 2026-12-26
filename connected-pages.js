@@ -93,6 +93,12 @@
     role.querySelector('[value=team_admin]').remove();
     dialog.querySelector('[data-roles]').append(role);
     const form = dialog.querySelector('form'), status = dialog.querySelector('[role=status]');
+    form.elements.title.value = title.slice(0,120);
+    form.elements.message.value = message;
+    if (pdf) {
+      const prepared = node('p', 'Bifogad PDF: ' + pdf.name);
+      form.elements.files.closest('label').before(prepared);
+    }
     form.onsubmit = async event => {
       event.preventDefault();
       const email = form.elements.email.value.trim();
@@ -168,7 +174,7 @@
     renderNews();
   };
   byId('newsYear').onchange = byId('newsCategory').onchange = renderNews;
-  byId('newpost').onclick = () => {
+  window.openConnectedNewsEditor = ({title = '', message = '', pdf = null} = {}) => {
     if (!organizer()) return;
     const dialog = editor('Nytt inlägg',`<form>
       <label>Rubrik<input name="title" maxlength="120" required></label>
@@ -177,10 +183,16 @@
       <label>Bifoga bilder eller PDF (högst 3 MB totalt)<input name="files" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" multiple></label>
       <button class="btn">Publicera</button><p role="status"></p></form>`);
     const form = dialog.querySelector('form'), status = dialog.querySelector('[role=status]');
+    form.elements.title.value = title.slice(0,120);
+    form.elements.message.value = message;
+    if (pdf) {
+      const prepared = node('p', 'Bifogad PDF: ' + pdf.name);
+      form.elements.files.closest('label').before(prepared);
+    }
     form.onsubmit = async event => {
       event.preventDefault();
       const fields = form.elements, button = form.querySelector('button');
-      const files = [...fields.files.files];
+      const files = [...(pdf ? [pdf] : []), ...fields.files.files];
       if (files.reduce((sum,file)=>sum+file.size,0)>3000000) {status.textContent='Bilagorna får vara högst 3 MB totalt.';return;}
       button.disabled=true;
       status.textContent='Publicerar…';
@@ -191,11 +203,15 @@
         });
         if (error) throw error;
         byId('newsYear').value='';byId('newsCategory').value='';
-        dialog.close();await window.loadConnectedNews();
+        dialog.close();
+        if (pdf) go('news');
+        else await window.loadConnectedNews();
       } catch(error) {status.textContent=failure(error);}
       finally {button.disabled=false;}
     };
   };
+
+  byId('newpost').onclick = () => window.openConnectedNewsEditor();
 
   window.loadProfilePhotos = async (root) => {
     const user = context().userId;
