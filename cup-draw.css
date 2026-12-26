@@ -71,7 +71,7 @@
 .lottery header small,.lottery [data-message]{color:#ffac82}
 .lottery header h2{line-height:1.15}
 .lottery .select{background:#25252b;color:#fff;border:1px solid #47474f}
-.lottery .btn{background:#fa652e;color:#171214;font-weight:800;border:1px solid transparent}
+.lottery .btn{background:#b83a08;color:#fff;font-weight:800;border:1px solid transparent}
 .lottery .btn.light{background:#292930;color:#f5f5f7;border-color:#494950}
 .lottery .btn:disabled{opacity:.55}
 .lottery :focus-visible,.logo-editor :focus-visible{outline:2px solid #fc9758;outline-offset:3px}

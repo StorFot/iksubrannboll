@@ -65,6 +65,6 @@
 #cups .standings-banner dl>div{background:#ffffff43;border-color:#fff5}
 #cups .cup-choice.is-selected{background:var(--cup-orange-tint);border-color:var(--menu-accent)}
 #cups .cup-choice h3,#cups .cup-registration-list>h2,#cups .cup-data-kpi b,#cups .cup-location a{color:var(--cup-orange-text)}
-#cups .btn{background:var(--menu-accent);color:#28150d}
+#cups .btn{background:#b83a08;color:#fff}
 #cups .btn.light{background:var(--cup-orange-tint);color:var(--cup-orange-text);border-color:var(--menu-accent)}
 #cups .btn:hover{filter:brightness(.93)}
