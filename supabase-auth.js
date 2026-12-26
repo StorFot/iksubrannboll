@@ -57,6 +57,7 @@ function showSignedOut(message = '') {
   sessionEmail = '';
   sessionFullName = '';
   document.getElementById('myTeam').replaceChildren();
+  document.getElementById('profilePhoto').replaceChildren();
   sessionUserId = '';
   sessionRole = 'member';
   activeProfile = null;
@@ -104,10 +105,14 @@ async function enterAuthenticatedApp(user) {
   document.body.classList.toggle('role-admin', isCupAdmin);
   document.querySelectorAll('.admin-only').forEach(el => {
     el.style.removeProperty('display');
-    if (el.id === 'accessAdmin') el.style.setProperty('display', sessionRole === 'super_admin' ? '' : 'none', 'important');
+    if (el.id === 'accessAdminMenu' && sessionRole !== 'super_admin') el.style.setProperty('display','none','important');
   });
   document.getElementById('profileName').textContent = sessionFullName;
   document.getElementById('profileEmail').textContent = sessionEmail;
+  const photo = document.getElementById('profilePhoto');
+  photo.dataset.profilePhoto = user.id;
+  photo.textContent = profileInitials(sessionFullName);
+  document.getElementById('profilePhotoStatus').textContent = 'Bilden visas på din profilsida och i lagets spelarlista.';
   document.getElementById('profileStyle').textContent = profile.batting_style || '—';
   document.getElementById('profileStartYear').textContent = profile.started_year || '—';
   document.getElementById('profileBio').textContent = 'Medlem i IKSU Brännboll.';
@@ -130,6 +135,7 @@ async function enterAuthenticatedApp(user) {
   }
 }
 
+const fromInvitation = new URLSearchParams(location.search).get('invite') === '1';
 const signupMode = document.getElementById('signupMode');
 const signupTeam = document.getElementById('signupTeam');
 const signupName = document.getElementById('signupName');
@@ -175,7 +181,15 @@ async function loadSignupTeams() {
 }
 signupMode.onchange = renderSignupChoice;
 signupRetry.onclick = loadSignupTeams;
-document.querySelector('[data-auth-mode="register"]').addEventListener('click',loadSignupTeams);
+const signupTab = document.querySelector('[data-auth-mode="register"]');
+signupTab.addEventListener('click', () => {
+  if (fromInvitation) {
+    signupMode.required = false;
+    signupMode.options[0].textContent = 'Välj lag senare';
+  }
+  loadSignupTeams();
+});
+if (fromInvitation && !recoveryInProgress) signupTab.click();
 
 const authForm = document.getElementById('authForm');
 const authPassword = document.getElementById('authPassword');
@@ -208,14 +222,15 @@ authForm.onsubmit = async event => {
       }
       const mode = signupMode.value;
       const selection = mode === 'join' ? signupTeam.value : signupName.value.trim();
-      if (!signupTeams) return authScreenMessage('Vänta tills lagvalen har hämtats eller försök igen.');
+      const skipTeam = fromInvitation && !mode;
+      if (!skipTeam && !signupTeams) return authScreenMessage('Vänta tills lagvalen har hämtats eller försök igen.');
       if (mode === 'join') {
         if (!signupTeams.some(team => team.id === selection)) return authScreenMessage('Välj ett lag i listan.');
       } else if (mode === 'create') {
         if (selection.length < 2) return authScreenMessage('Skriv ett lagnamn med minst två tecken.');
         if (signupTeams.some(team => team.name.trim().toLowerCase() === selection.toLowerCase()))
           return authScreenMessage('Lagnamnet används redan. Välj ett annat namn eller gå med i laget.');
-      } else return authScreenMessage('Välj om du vill gå med i ett lag eller starta ett nytt.');
+      } else if (!skipTeam) return authScreenMessage('Välj om du vill gå med i ett lag eller starta ett nytt.');
       const { error } = await supabaseClient.auth.signUp({
         email,
         password,
@@ -232,7 +247,7 @@ authForm.onsubmit = async event => {
       renderSignupChoice();
       document.querySelectorAll('[data-auth-mode]').forEach(button => button.classList.toggle('active', button.dataset.authMode === 'login'));
       document.getElementById('authTitle').textContent = 'Kontrollera din e-post';
-      document.getElementById('authIntro').textContent = 'Öppna verifieringslänken i mejlet. När kontot godkänts skickas din ansökan till ' +
+      document.getElementById('authIntro').textContent = skipTeam ? 'Öppna verifieringslänken för att ta emot din inbjudan.' : 'Öppna verifieringslänken i mejlet. När kontot godkänts skickas din ansökan till ' +
         (mode === 'join' ? 'lagadministratören.' : 'arrangören för granskning av det nya laget.');
       document.getElementById('authSubmit').textContent = 'Logga in';
       authScreenMessage('Ett verifieringsmejl har skickats om adressen kan registreras. Du kan be om en ny länk nedan.', true);

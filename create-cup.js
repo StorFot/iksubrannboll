@@ -74,7 +74,8 @@
         max_teams:number(fields.capacity),event_start_local:start,planned_duration:duration,
         planned_interval:interval,planned_fields:number(fields.fields),
         planned_lunch_start:fields.lunchStart.value,planned_lunch_minutes:number(fields.lunchMinutes),
-        venue_name:fields.venue.value.trim() || null,venue_lat:lat,venue_lon:lon
+        venue_name:fields.venue.value.trim() || null,venue_lat:lat,venue_lon:lon,
+        contact_email:fields.contact.value.trim() || null
       });
       if (error) throw error;
       form.reset();

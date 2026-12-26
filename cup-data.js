@@ -17,12 +17,16 @@
   const statusPill = status => `<span class="cup-data-pill" data-state="${esc(status)}">${esc(statusText(status))}</span>`;
   const groupSelect = (value='', action='set-group', registrationId='') => `<select class="select" data-action="${action}" ${registrationId?`data-registration="${esc(registrationId)}"`:''}>${groupOptions.map(g=>`<option value="Grupp ${g}" ${value===`Grupp ${g}`?'selected':''}>Grupp ${g}</option>`).join('')}</select>`;
   const teamSelect = (teamId, matchId, side, groupName) => {const options=state.registrations.filter(r=>r.status==='approved'&&r.team_id&&(!groupName||r.group_name===groupName));return `<select aria-label="${side==='home'?'Hemmalag':'Bortalag'}" data-match-${side}="${esc(matchId)}"><option value="">Välj lag</option>${options.map(r=>`<option value="${esc(r.team_id)}" ${r.team_id===teamId?'selected':''}>${esc(r.requested_team_name)}</option>`).join('')}</select>`};
-  const dateLabel = value => value ? new Date(value).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'}) : 'Tid meddelas';
-  const toLocalInput = value => {
-    if (!value) return '';
-    const d = new Date(value); d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
-    return d.toISOString().slice(0,16);
-  };
+  const dateLabel = value => value ? new Date(value).toLocaleString('sv-SE',{
+    timeZone:'Europe/Stockholm',dateStyle:'short',timeStyle:'short'
+  }) : 'Tid meddelas';
+  const toLocalInput = value => value ? cupClock.local(Date.parse(value)) : '';
+  function manualMatchTime(value) {
+    if (!value) return null;
+    const time = cupClock.timestamp(value);
+    if (!Number.isFinite(time)) throw Error('Välj en giltig svensk matchtid.');
+    return new Date(time).toISOString();
+  }
   function installStyles() {
     const style = document.createElement('style'); style.textContent = `
       .cup-data-notice{margin:0 0 16px;padding:11px 14px;border:1px solid #f1d2bc;border-radius:10px;background:#fff8f2;color:#8b481d;font-size:13px}.cup-data-notice[hidden]{display:none}.cup-data-notice[data-kind=error]{background:#fff3f1;border-color:#efc4bb;color:#9b3525}.cup-data-notice[data-kind=success]{background:#f0f8f2;border-color:#cfe4d2;color:#356a42}
@@ -112,6 +116,39 @@
       '<button class="btn light" data-route="matches">Visa spelschema →</button>';
     addDrawControls(root);
   }
+  function renderCupInformation() {
+    const cup = activeCup();
+    const date = cup?.event_start_local?.replace('T',' ').slice(0,16);
+    const map = Number.isFinite(cup?.venue_lat) && Number.isFinite(cup?.venue_lon)
+      ? `<a class="btn light" href="https://www.openstreetmap.org/?mlat=${cup.venue_lat}&mlon=${cup.venue_lon}#map=16/${cup.venue_lat}/${cup.venue_lon}" target="_blank" rel="noopener">Visa spelplats på kartan</a>` : '';
+    document.getElementById('about').innerHTML = cupHeader('Cupinformation') + (cup ?
+      `<article class="card info-connected"><h2>${esc(cup.name)}</h2><p>${statusPill(cup.status)}</p>
+      <dl><dt>Datum och första matchstart</dt><dd>${date ? esc(date) + ' (svensk tid)' : 'Meddelas senare'}</dd>
+      <dt>Spelplats</dt><dd>${esc(cup.venue_name || 'Meddelas senare')}</dd>
+      <dt>Max antal lag</dt><dd>${cup.max_teams || 25}</dd></dl>${map}</article>` : empty('Välj en cup för att se information.'));
+    document.getElementById('contact').innerHTML = cupHeader('Kontakt') + (cup ?
+      `<article class="card info-connected"><h2>Arrangör för ${esc(cup.name)}</h2>
+      <p>${cup.contact_email ? `<a href="mailto:${encodeURIComponent(cup.contact_email)}">${esc(cup.contact_email)}</a>` : 'Arrangören har ännu inte lagt in en kontaktadress.'}</p>
+      ${cup.venue_name ? '<p>Spelplats: ' + esc(cup.venue_name) + '</p>' : ''}
+      <button class="btn light" data-route="about">Visa cupinformation →</button></article>` : empty('Välj en cup för att se kontaktuppgifter.'));
+  }
+
+  function renderCupHistory() {
+    const target = document.getElementById('history');
+    const year = target.querySelector('[data-history-year]')?.value || '';
+    const completed = state.cups.filter(c => c.status === 'complete');
+    const years = [...new Set(completed.map(c=>c.year))];
+    target.innerHTML = '<div class="cup-data-head"><h1 class="heading">Cuphistorik</h1></div>' +
+      (completed.length ? `<label class="cup-data-cup-select">Säsong <select data-history-year>
+        <option value="">Alla säsonger</option>${years.map(y=>`<option value="${y}" ${String(y)===year?'selected':''}>${y}</option>`).join('')}</select></label>
+        <div class="cup-data-grid">${completed.filter(c => !year || String(c.year)===year).map(c=>`
+          <article class="cup-data-card"><h2>${esc(c.name)}</h2><p>${c.year}</p>
+          <button class="btn" data-action="choose-cup" data-cup="${esc(c.id)}" data-destination="table">Visa tabell &amp; slutspel</button>
+          <button class="btn light" data-action="choose-cup" data-cup="${esc(c.id)}" data-destination="matches">Visa matcher</button></article>`).join('')}</div>` :
+        empty('Inga avslutade cuper finns i historiken ännu.'));
+    target.querySelector('[data-history-year]')?.addEventListener('change',renderCupHistory);
+  }
+
   function renderHome() {
     const root=document.getElementById('home'); if(!root) return;
     const cup=activeCup();
@@ -135,7 +172,7 @@
     }
     const active=state.registrations.filter(r=>['pending','approved'].includes(r.status));
     const pending=state.registrations.filter(r=>r.status==='pending');
-    root.innerHTML=`${header}<div class="cup-data-grid">${current.map(c=>`<article class="cup-data-card"><div class="eyebrow">${c.year} · ${statusText(c.status)}</div><h3>${esc(c.name)}</h3>${locationInfo(c)}<p>${esc(c.name === 'Testcup' ? 'Övningscup för att prova anmälan, lottning, spelschema och resultat.' : c.description || 'Egen anmälan, gruppindelning, matcher och slutspel.')}</p><p><strong>${c.id===state.cupId?active.length:'—'} / ${c.max_teams||25}</strong> platser i vald cup</p><div class="cup-data-actions"><button class="btn ${c.id===state.cupId?'':'light'}" data-action="choose-cup" data-cup="${esc(c.id)}">${c.id===state.cupId?'Vald cup':'Öppna cupen'}</button></div></article>`).join('')}</div>${cup?`<div class="cup-data-panel"><div class="cup-data-head"><div><div class="eyebrow">${cup.year} · ${esc(statusText(cup.status))}</div><h2>${esc(cup.name)} · anmälan</h2></div>${statusPill(cup.status)}</div><div class="cup-data-kpis"><div class="cup-data-kpi"><b>${active.length} / ${cup.max_teams||25}</b><span>Platser upptagna eller väntande</span></div><div class="cup-data-kpi"><b>${state.registrations.filter(r=>r.status==='approved').length}</b><span>Godkända lag</span></div><div class="cup-data-kpi"><b>${pending.length}</b><span>Väntar på godkännande</span></div></div>${cup.status==='registration_open'?`<form class="cup-data-form" data-form="registration"><label>Lagnamn<input name="team_name" maxlength="80" required placeholder="Skriv lagets namn"></label><button class="btn" ${state.busy?'disabled':''}>Skicka anmälan</button></form><p class="cup-data-muted">Anmälan blir synlig efter administratörens godkännande. Gräns: ${cup.max_teams||25} lag.</p>`:`<p>Anmälan är ${cup.status==='draft'?'inte öppen ännu':'stängd'}.</p>`}</div><div class="cup-data-panel cup-registration-list"><h2>Lag i ${esc(cup.name)}</h2>${state.registrations.length?state.registrations.map(r=>`<div class="cup-data-row"><div><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong><small>${esc(r.group_name||'Grupp ej tilldelad')}</small></div>${statusPill(r.status)}</div>`).join(''):empty('Inga lag har anmält sig ännu.')}</div>`:''}`;
+    root.innerHTML=`${header}<div class="cup-data-grid">${current.map(c=>`<article class="cup-data-card"><div class="eyebrow">${c.year} · ${statusText(c.status)}</div><h3>${esc(c.name)}</h3>${locationInfo(c)}<p>${esc(c.name === 'Testcup' ? 'Övningscup för att prova anmälan, lottning, spelschema och resultat.' : c.description || 'Egen anmälan, gruppindelning, matcher och slutspel.')}</p><p><strong>${c.id===state.cupId?active.length:'—'} / ${c.max_teams||25}</strong> platser i vald cup</p><div class="cup-data-actions"><button class="btn ${c.id===state.cupId?'':'light'}" data-action="choose-cup" data-cup="${esc(c.id)}">${c.id===state.cupId?'Vald cup':'Öppna cupen'}</button></div></article>`).join('')}</div>${cup?`<div class="cup-data-panel"><div class="cup-data-head"><div><div class="eyebrow">${cup.year} · ${esc(statusText(cup.status))}</div><h2>${esc(cup.name)} · anmälan</h2></div>${statusPill(cup.status)}</div><div class="cup-data-kpis"><div class="cup-data-kpi"><b>${active.length} / ${cup.max_teams||25}</b><span>Platser upptagna eller väntande</span></div><div class="cup-data-kpi"><b>${state.registrations.filter(r=>r.status==='approved').length}</b><span>Godkända lag</span></div><div class="cup-data-kpi"><b>${pending.length}</b><span>Väntar på godkännande</span></div></div>${cup.status==='registration_open'?`<button class="btn" data-action="register-managed-team" data-cup="${esc(cup.id)}">Välj lag att anmäla</button><p class="cup-data-muted">Anmälan blir synlig efter administratörens godkännande. Gräns: ${cup.max_teams||25} lag.</p>`:`<p>Anmälan är ${cup.status==='draft'?'inte öppen ännu':'stängd'}.</p>`}</div><div class="cup-data-panel cup-registration-list"><h2>Lag i ${esc(cup.name)}</h2>${state.registrations.length?state.registrations.map(r=>`<div class="cup-data-row"><div><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong><small>${esc(r.group_name||'Grupp ej tilldelad')}</small></div>${statusPill(r.status)}</div>`).join(''):empty('Inga lag har anmält sig ännu.')}</div>`:''}`;
   }
   function matchHtml(m, admin=false) {
     const home=state.teams.get(m.home_team_id)?.name||'Lag ej tilldelat';
@@ -145,7 +182,7 @@
     const score=m.result_status==='confirmed'?`<b>${m.home_score} – ${m.away_score}</b>`:'–';
     const edit=admin&&m.phase==='group'?`<div class="cup-data-match-editor">${teamSelect(m.home_team_id,m.id,'home',m.group_name)}<span>mot</span>${teamSelect(m.away_team_id,m.id,'away',m.group_name)}<input type="datetime-local" aria-label="Matchtid" data-schedule-time="${esc(m.id)}" value="${toLocalInput(m.scheduled_at)}"><input type="text" maxlength="40" aria-label="Plan" placeholder="Plan" data-schedule-field="${esc(m.id)}" value="${esc(m.field_name||'')}"><button class="btn light" data-action="save-match" data-match="${esc(m.id)}">Spara match</button></div>`:'';
     const slots=m.phase==='playoff'&&admin&&m.result_status==='pending'?`<div class="cup-data-match-editor"><span class="cup-data-muted">Dra platser för att ändra seedning:</span>${playoffSlot(m,'home')}${playoffSlot(m,'away')}</div>`:'';
-    return `<div class="cup-data-row" data-match-row="${esc(m.id)}"><div><strong>${teamLogos.html(m.home_team_id)}${esc(home)}${inactiveNote(m.home_team_id)} <span class="cup-data-muted">mot</span> ${teamLogos.html(m.away_team_id)}${esc(away)}${inactiveNote(m.away_team_id)}</strong><small>${esc(m.round_name||m.group_name||'Match')} · ${esc(dateLabel(m.scheduled_at))}${m.field_name?' · '+esc(m.field_name):''}</small></div><div class="cup-data-inline"><span class="cup-data-score">${score}</span>${statusPill(m.result_status)}${m.result_status==='pending'&&m.home_team_id&&m.away_team_id?`<button class="btn light" data-action="report" data-match="${esc(m.id)}">Rapportera</button>`:''}</div>${edit}${slots}</div>`;
+    return `<div class="cup-data-row" data-match-row="${esc(m.id)}"><div><strong>${teamLogos.html(m.home_team_id)}${esc(home)}${inactiveNote(m.home_team_id)} <span class="cup-data-muted">mot</span> ${teamLogos.html(m.away_team_id)}${esc(away)}${inactiveNote(m.away_team_id)}</strong><small>${esc(m.round_name||m.group_name||'Match')} · ${esc(dateLabel(m.scheduled_at))}${m.field_name?' · '+esc(m.field_name):''}</small></div><div class="cup-data-inline"><span class="cup-data-score">${score}</span>${statusPill(m.result_status)}${m.result_status==='pending'&&m.home_team_id&&m.away_team_id&&window.canReportForMatch?.(m)?`<button class="btn light" data-action="report" data-match="${esc(m.id)}">Rapportera</button>`:''}</div>${edit}${slots}</div>`;
   }
   function playoffSlot(match,side){
     const teamId=side==='home'?match.home_team_id:match.away_team_id;
@@ -277,6 +314,10 @@
     const groupBoard=groupOptions.map(letter=>{const group='Grupp '+letter;const members=approved.filter(r=>r.group_name===group);return `<section class="cup-data-group-drop" data-group-drop="${group}"><h3>${group}<small>${members.length} lag</small></h3>${members.length?members.map(r=>`<div class="cup-data-group-team" draggable="true" data-draggable-registration="${esc(r.id)}"><span aria-hidden="true">⠿</span><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong></div>`).join(''):'<p class="cup-data-muted">Släpp lag här</p>'}</section>`}).join('');
     root.innerHTML=`${cupHeader('Arrangörsadmin','Administrera vald cup. Ändringar sparas direkt i Supabase och loggas.')}
       ${testTeamTools(cup)}
+      <div class="cup-data-panel"><h2>Kontakt för vald cup</h2>
+      <form class="cup-data-form" data-form="cup-contact" data-cup="${esc(cup.id)}">
+      <label>E-postadress<input type="email" name="contact" maxlength="254" value="${esc(cup.contact_email || '')}"></label>
+      <button class="btn light">Spara kontakt</button><span role="status"></span></form></div>
       <div class="cup-data-panel"><h2>Planera matchtider</h2>
       <p>Förhandsgranska tider och planer för gruppspelet. Förvalet är 2 × 12 minuter och 30 minuter mellan matchstarter.</p>
       ${state.matches.some(m => m.phase === 'group' && m.result_status === 'pending' && m.home_team_id && m.away_team_id)
@@ -324,7 +365,7 @@
     loadedCupId = id;
     return true;
   }
-  function renderAll(){renderHome();renderCups();renderDraw();renderMatches();renderTables();if(isAdmin()){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}}
+  function renderAll(){renderHome();renderCups();renderDraw();renderMatches();renderTables();renderCupInformation();renderCupHistory();if(isAdmin()){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}}
   async function refresh(){await loadSelectedCup();renderAll();}
   async function withBusy(button, fn){if(state.busy)return;state.busy=true;button?.classList.add('cup-data-busy');try{await fn();}catch(e){msg(e?.message||'Åtgärden misslyckades.','error');}finally{state.busy=false;button?.classList.remove('cup-data-busy');}}
   async function afterResultSaved(cupId, confirmed) {
@@ -362,8 +403,13 @@
     const routeButton=event.target.closest('[data-route]');if(routeButton){route(routeButton.dataset.route);return;}
     const button=event.target.closest('[data-action]');if(!button)return;
     const action=button.dataset.action;
-    if(action==='choose-cup'){state.cupId=button.dataset.cup;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();renderAll();return;}
-    if(action==='report'){if(!window.requirePlayerTeam())return;scoreDialog(button.dataset.match);return;}
+    if(action==='choose-cup'){state.cupId=button.dataset.cup;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();renderAll();if(button.dataset.destination)route(button.dataset.destination);return;}
+    if(action==='register-managed-team'){window.registerManagedTeam(button.dataset.cup);return;}
+    if(action==='report'){
+      const match = state.matches.find(m => m.id === button.dataset.match);
+      if (match && window.canReportForMatch?.(match)) scoreDialog(match.id);
+      return;
+    }
     if(action==='close-score'){button.closest('.modalback')?.remove();return;}
     if(action==='fill-testcup'){
       const cupId = button.dataset.cup;
@@ -413,7 +459,7 @@
     if(action==='save-match'){
       const row=button.closest('[data-match-row]');const value=(selector)=>row?.querySelector(selector)?.value||null;
       const time=value(`[data-schedule-time=\"${CSS.escape(button.dataset.match)}\"]`),field=value(`[data-schedule-field=\"${CSS.escape(button.dataset.match)}\"]`)||'';
-      await withBusy(button,async()=>{const {error}=await supabaseClient.rpc('admin_update_cup_match',{target_match_id:button.dataset.match,new_home_team_id:value(`[data-match-home=\"${CSS.escape(button.dataset.match)}\"]`),new_away_team_id:value(`[data-match-away=\"${CSS.escape(button.dataset.match)}\"]`),new_scheduled_at:time?new Date(time).toISOString():null,new_field_name:field});if(error)throw error;msg('Matchändringen sparades.','success');await refresh();});return;
+      await withBusy(button,async()=>{const {error}=await supabaseClient.rpc('admin_update_cup_match',{target_match_id:button.dataset.match,new_home_team_id:value(`[data-match-home=\"${CSS.escape(button.dataset.match)}\"]`),new_away_team_id:value(`[data-match-away=\"${CSS.escape(button.dataset.match)}\"]`),new_scheduled_at:manualMatchTime(time),new_field_name:field});if(error)throw error;msg('Matchändringen sparades.','success');await refresh();});return;
     }
     if(action==='plan-schedule'){
       const cup = activeCup();
@@ -436,7 +482,7 @@
     if(action==='save-schedule'){
       const time=document.querySelector(`[data-schedule-time="${CSS.escape(button.dataset.match)}"]`)?.value;
       const field=document.querySelector(`[data-schedule-field="${CSS.escape(button.dataset.match)}"]`)?.value||'';
-      await withBusy(button,async()=>{const {error}=await supabaseClient.rpc('admin_set_match_schedule',{target_match_id:button.dataset.match,new_scheduled_at:time?new Date(time).toISOString():null,new_field_name:field});if(error)throw error;msg('Matchtid och plan har sparats.','success');await refresh();});return;
+      await withBusy(button,async()=>{const {error}=await supabaseClient.rpc('admin_set_match_schedule',{target_match_id:button.dataset.match,new_scheduled_at:manualMatchTime(time),new_field_name:field});if(error)throw error;msg('Matchtid och plan har sparats.','success');await refresh();});return;
     }
     if(action==='save-qualifiers'){
       const values=[...document.querySelectorAll('[data-qualifiers]')].map(x=>({group:x.dataset.qualifiers,count:Number(x.value)}));
@@ -477,10 +523,24 @@
   document.addEventListener('submit',async event=>{
     const form=event.target.closest('[data-form]');if(!form)return;event.preventDefault();
     const data=new FormData(form);const type=form.dataset.form;
-    if(type==='registration'){
-      if(!window.requirePlayerTeam())return;
-      await withBusy(form.querySelector('button'),async()=>{const {error}=await supabaseClient.rpc('submit_cup_registration',{target_cup_id:state.cupId,requested_name:String(data.get('team_name')||'').trim()});if(error)throw error;form.reset();msg('Anmälan är inskickad och inväntar godkännande.','success');await refresh();});
-    }else if(type==='score'){
+    if(type==='cup-contact'){
+      const id = form.dataset.cup;
+      if (!isAdmin() || id !== state.cupId || loadedCupId !== id) return;
+      const note = form.querySelector('[role=status]');
+      if (!form.reportValidity()) return;
+      await withBusy(form.querySelector('button'),async () => {
+        const {error} = await supabaseClient.from('cups')
+          .update({contact_email:String(data.get('contact')).trim() || null}).eq('id',id);
+        if (error) {
+          note.textContent = error.code === 'PGRST204' ? 'Kör audit-connections.sql i Supabase.' : error.message;
+          return;
+        }
+        await loadCupData();
+        msg('Kontaktadressen är sparad.','success');
+      });
+      return;
+    }
+    if(type==='score'){
       const err=form.querySelector('.auth-error');const home=Number(data.get('home')),away=Number(data.get('away'));
       if(!Number.isInteger(home)||!Number.isInteger(away)||home<0||away<0){err.textContent='Ange två giltiga poängtal.';return;}if(home===away){err.textContent='Matchresultatet måste ha en vinnare. Ange olika poängtal.';return;}
       await withBusy(form.querySelector('button[type=submit],button:not([type])'),async()=>{
@@ -524,6 +584,9 @@
     });
   }
   document.addEventListener('season-cups-updated', () => loadCupData());
+  document.addEventListener('player-team-loaded', () => {
+    if (loadedCupId === state.cupId) renderMatches(document.querySelector('#matches [aria-pressed=true]')?.dataset.filter);
+  });
   document.addEventListener('cup-registration-sent', event => {
     if (event.detail === state.cupId) refresh().catch(error => msg(error.message, 'error'));
   });

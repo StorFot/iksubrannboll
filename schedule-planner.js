@@ -15,6 +15,8 @@
     return NaN;
   }
 
+  window.cupClock = {local,timestamp};
+
   window.openSchedulePlanner = ({cup,matches,teams,saveMatch,onSaved}) => {
     const eligible = matches.filter(m => m.phase === 'group' && m.result_status === 'pending' &&
       m.home_team_id && m.away_team_id);

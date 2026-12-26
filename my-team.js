@@ -55,6 +55,8 @@
     } finally { image.close(); }
   }
 
+  window.compressProfilePhoto = compress;
+
   function personalize(root, team, saved, client) {
     const editor = root.querySelector('.mt-editor');
     let theme = saved.theme, photo = saved.photo;
@@ -191,7 +193,7 @@
           <span class="mt-tag">${r.status==='pending'?'Väntar på svar':r.cups?.status==='complete'?'Avslutad':r.cups?.status==='cancelled'?'Inställd':'Godkänd'}</span></div>`).join('') || '<p>Inga cupanmälningar ännu.</p>'}
           <button class="btn" data-cup>${manage?'Anmäl till cup':'Visa alla cuper'} →</button></article>
         </div><article class="mt-card" id="mt-players" tabindex="-1"><div class="mt-head"><h2>Spelartrupp</h2><span class="mt-tag">${ids.length} / 13</span></div>
-        ${players.map(p=>`<div class="mt-row"><span class="mt-avatar">${initials(p.full_name||'?')}</span><div><b>${teamLogos.html(id)}${esc(p.full_name||'Spelare')}${p.id===user?' (du)':''}</b>
+        ${players.map(p=>`<div class="mt-row"><span class="mt-avatar" data-profile-photo="${esc(p.id)}">${initials(p.full_name||'?')}</span><div><b>${teamLogos.html(id)}${esc(p.full_name||'Spelare')}${p.id===user?' (du)':''}</b>
           <small>${esc([p.id===admin?'Lagadmin':'',p.batting_style,p.started_year && 'Sedan '+p.started_year].filter(Boolean).join(' · '))}</small></div></div>`).join('')}
         ${ids.length>players.length?'<p>Alla spelarprofiler är inte tillgängliga.</p>':''}</article></div>`;
       root.querySelectorAll('[data-jump]').forEach(button => {
@@ -205,6 +207,7 @@
       root.querySelector('[data-team]').onclick = () => openTeam(id);
       root.querySelector('[data-cup]').onclick = () => manage ? register(team) : go('cups');
       personalize(root,team,style.data || {theme:0,photo:null},client);
+      window.loadProfilePhotos?.(root);
     } catch (error) {
       console.error('Mitt lag',error);
       root.innerHTML = '<p>Kunde inte hämta laget.</p><button class="btn">Försök igen</button>';

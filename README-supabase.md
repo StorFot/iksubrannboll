@@ -22,9 +22,15 @@ The app loads the Supabase JavaScript client from jsDelivr and reads the project
 
 Publish `index.html`, `supabase-auth.js`, `cup-data.js`, `team-data.js`, all SQL migration files, and `iksu-braennboll.svg` together at the repository root. Once the migrations and Auth settings are in place, approved members can apply to a cup, request team membership, and report results for scheduled matches. Team administrators can edit their own team's details and approve membership requests; a user submitting a team application becomes its administrator after approval. The database enforces one active team per player and a maximum of 13 approved players per team. Cup administrators can approve teams, assign groups, generate round-robin schedules, set times and fields, review or adjust results, calculate standings, and generate playoff brackets. Each win counts for 1 point. Tied match scores are rejected in the result form and by the database. Organizer operations are saved through role-checked Supabase functions, and cup and team changes are recorded by the audit triggers. Changing groups rebuilds unplayed group fixtures and clears their times/fields; a replacement team keeps the existing unplayed fixtures and schedule.
 
-## Current scope
+## Connected administration and media
 
-The cup application-to-playoff flow and team-to-player membership are stored in Supabase. News and attachments, profile images, and team logos still need database/storage tables before changes to those areas become shared or persistent.
+Apply `audit-connections.sql` after the cup flow, team relations, roster, cup creation and direct-result migrations. The migration links player reports to participating teams, requires a team ID for player-facing cup registration, and adds contact details, account administration, news and profile photos. Older organizer-created registrations and result reports remain available.
+
+Open **Arrangör → Godkännanden** to review pending accounts and team applications. **Behörigheter** is for approved super administrators. An invitation is valid for seven days and tied to the verified email address. Use **Öppna mejlutkast** to send it from your email client. Assign a team administrator to a team after their membership is approved.
+
+**Cuphistorik** lists cups marked complete. **Cupinformation** and **Kontakt** show the selected cup’s saved details. You can add a missing contact email under **Arrangörsadmin**. Match times use Europe/Stockholm.
+
+News, uploaded attachments and profile photos are shared through Supabase. Each post accepts up to 3 MB of JPG, PNG, WebP, GIF or PDF attachments. Earlier example articles were part of the prototype and are not imported as real news.
 
 ## Team choice at signup
 

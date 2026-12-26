@@ -96,6 +96,7 @@
     showPlayerTeamLogo(activeTeamId);
     renderDirectory();
     showAffiliation(active, pending, applications.data || []);
+    document.dispatchEvent(new Event('player-team-loaded'));
     const routeTeam = new URLSearchParams(location.hash.slice(1)).get('team');
     if (onLogin && document.querySelector('#home.show')) {
       if (!playerReady()) go('myProfile',false);
@@ -221,13 +222,16 @@
     (players||[]).forEach(player => {
       const card=document.createElement('article'); card.className='player-card';
       const initials=(player.full_name||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
-      card.innerHTML=`<div class="player-avatar">${escape(initials)}</div><div><b>${teamLogos.html(team.id)}${escape(player.full_name)}</b><small>${escape(player.batting_style||'Slagstil saknas')} · Började ${escape(player.started_year||'—')}</small></div>`;
+      card.innerHTML=`<div class="player-avatar" data-profile-photo="${escape(player.id)}">${escape(initials)}</div><div><b>${teamLogos.html(team.id)}${escape(player.full_name)}</b><small>${escape(player.batting_style||'Slagstil saknas')} · Började ${escape(player.started_year||'—')}</small></div>`;
       list.append(card);
     });
-    if (version === profileLoadVersion && user === currentUserId()) go('teamProfile');
+    if (version === profileLoadVersion && user === currentUserId()) {
+      go('teamProfile');
+      window.loadProfilePhotos?.(section);
+    }
   }
 
-  async function showCupRegistration(options) {
+  async function showCupRegistration(options, cupId) {
     if (!window.requirePlayerTeam()) return;
     openModal(`<h2>Anmäl till cup</h2>
       <label class="field" for="registrationTeam">Lag</label>
@@ -246,9 +250,10 @@
     cancel.onclick = closeModal;
     const selectedTeam = () => options.find(team => team.id === teamSelect.value);
     try {
-      const {data: cups, error} = await client.from('cups').select('id,name,year,max_teams')
+      const {data, error} = await client.from('cups').select('id,name,year,max_teams')
         .eq('status','registration_open').order('year').order('name');
       if (error) throw error;
+      const cups = (data || []).filter(cup => !cupId || cup.id === cupId);
       if (!cups.length) {
         cupSelect.replaceChildren(new Option('Inga öppna cuper'));
         status.textContent = 'Ingen cup tar emot anmälningar just nu.';
@@ -289,8 +294,8 @@
         submit.disabled = teamSelect.disabled = cupSelect.disabled = true;
         status.textContent = 'Skickar anmälan…';
         try {
-          const {error} = await client.rpc('submit_cup_registration', {
-            target_cup_id: cup.id, requested_name: team.name
+          const {error} = await client.rpc('submit_team_cup_registration', {
+            target_cup_id: cup.id, target_team_id: team.id
           });
           if (error) throw error;
         } catch (error) {
@@ -362,6 +367,13 @@
   document.addEventListener('cup-registration-sent', () => {
     if (document.querySelector('#myTeam.show')) window.showMyTeam();
   });
+  window.registerManagedTeam = cupId => {
+    const managed = teams.filter(team => team.team_admin_user_id === currentUserId() || canCupAdmin());
+    if (!managed.length) return notify('Bara lagadministratören eller arrangören kan anmäla laget.');
+    showCupRegistration(managed,cupId);
+  };
+  window.canReportForMatch = match => canCupAdmin() || (loadedUser === currentUserId() &&
+    !!activeTeamId && [match.home_team_id,match.away_team_id].includes(activeTeamId));
   window.loadTeamData = loadTeamData;
   window.openTeam = openTeam;
   document.getElementById('requestTeamChange')?.addEventListener('click',showMembershipRequest);
