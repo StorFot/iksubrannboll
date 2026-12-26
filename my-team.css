@@ -1,9 +1,9 @@
 .main{min-width:0}
-.mt{--accent:var(--site-orange);--tint:color-mix(in srgb,var(--accent) 10%,white);--deep:color-mix(in srgb,var(--accent) 68%,#10141c);max-width:1120px;margin:auto;overflow-wrap:anywhere}
+.mt{--accent:var(--site-orange);--tint:color-mix(in srgb,var(--accent) 10%,white);max-width:1120px;margin:auto;overflow-wrap:anywhere}
 .mt [hidden]{display:none!important}
 .mt-head,.mt-actions,.mt-row,.mt-numbers{display:flex;align-items:center;gap:12px}
 .mt-head{justify-content:space-between;flex-wrap:wrap}
-.mt-banner{background:linear-gradient(120deg,var(--deep) -20%,var(--accent) 85%);border-radius:26px;color:white;display:grid;grid-template-columns:1.15fr 1fr;overflow:hidden;margin-top:18px;box-shadow:0 12px 25px -18px var(--accent)}
+.mt-banner{background:var(--accent);border-radius:26px;color:white;display:grid;grid-template-columns:1.15fr 1fr;overflow:hidden;margin-top:18px;box-shadow:0 12px 25px -18px var(--accent)}
 .mt-copy{align-self:center;padding:clamp(22px,4vw,48px)}
 .mt-copy :is(h1,h2){font:700 clamp(34px,4vw,62px)/1.04 'Space Grotesk',sans-serif;letter-spacing:-.04em;margin:14px 0}
 .mt-copy small{letter-spacing:.18em;font-weight:700;font-size:11px}
@@ -12,7 +12,7 @@
 .mt-numbers b{font-size:20px;vertical-align:middle;margin-right:4px}
 .mt-media{display:grid;place-items:center;position:relative;background:repeating-radial-gradient(circle at center,transparent 0 42px,#fff2 43px 44px);min-height:260px}
 .mt-emblem{font:700 72px 'Space Grotesk',sans-serif;letter-spacing:-.06em;display:grid;place-items:center;width:174px;height:174px;border-radius:50%;background:#fff2;border:2px solid #fffa;transform:rotate(-9deg)}
-.mt-photo{position:absolute;width:100%;height:100%;object-fit:contain;background:var(--deep)}
+.mt-photo{position:absolute;width:100%;height:100%;object-fit:contain;background:var(--accent)}
 .mt-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .mt-layout>*{min-width:0}
 .mt-card{background:white;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.4vw,28px);margin-top:20px}
@@ -22,11 +22,11 @@
 .mt-card small{display:block;color:#65656a;font-size:12px;margin-top:4px}
 .mt-row{padding:16px 0;border-top:1px solid var(--line);margin-top:13px;font-size:14px}
 .mt-row+.mt-row{margin-top:0}
-.mt-tag,.mt-avatar{background:var(--tint);color:var(--deep);font-weight:700}
+.mt-tag,.mt-avatar{background:var(--tint);color:var(--accent);font-weight:700}
 .mt-tag{border-radius:20px;padding:6px 10px;font-size:12px;margin-left:auto;flex-shrink:0}
 .mt-avatar{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%}
-.mt .btn{background:var(--deep);color:white;white-space:normal}
-.mt .btn.light{color:var(--deep);background:var(--tint)}
+.mt .btn{background:var(--accent);color:white;white-space:normal}
+.mt .btn.light{color:var(--accent);background:var(--tint)}
 .mt .btn:hover{filter:brightness(.92)}
 .mt fieldset{margin:0;border:0;padding:0;min-width:0}
 .mt-colors{display:grid;grid-template-columns:repeat(auto-fit,36px);gap:10px;margin:20px 4px}
@@ -72,18 +72,17 @@
 .auth-screen .auth-box{min-width:0}
 
 #myTeam .mt{--tint:color-mix(in srgb,var(--accent) 12%,white);font-family:'DM Sans',system-ui,sans-serif}
-#myTeam .mt-banner{isolation:isolate;position:relative;background:linear-gradient(130deg,var(--deep) 10%,var(--accent) 135%);box-shadow:0 12px 30px -15px var(--deep)}
-#myTeam .mt-banner::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 105%,#ffffff38,transparent 58%)}
+#myTeam .mt-banner{isolation:isolate;position:relative;box-shadow:0 12px 30px -15px var(--accent)}
 #myTeam .mt-copy :is(h1,h2){font-family:'Space Grotesk',system-ui,sans-serif}
 #myTeam .mt-numbers span{background:#ffffff19;border:1px solid #fff4}
 #myTeam .mt-media{margin:16px;border-radius:20px;overflow:hidden;background:radial-gradient(circle,#fff4,transparent 63%),repeating-radial-gradient(circle,transparent 0 38px,#fff2 39px 40px)}
 #myTeam .mt-emblem{background:#fff3;box-shadow:0 12px 30px #0003}
 #myTeam .mt-photo{background:transparent}
 .mt-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
-.mt-shortcuts button{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #eae5e2;border-radius:17px;background:#fff;color:var(--deep);font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 12px #28202d08}
+.mt-shortcuts button{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #eae5e2;border-radius:17px;background:#fff;color:var(--accent);font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 12px #28202d08}
 .mt-shortcuts button:hover{background:var(--tint)}
 .mt-shortcuts button>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--tint);font-size:20px}
-#myTeam .mt :focus-visible{outline:2px solid var(--deep);outline-offset:3px}
+#myTeam .mt :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #myTeam .mt-card{box-shadow:0 6px 18px #28202d08;scroll-margin-top:16px}
 #myTeam :is(#mt-cups,#mt-players) .mt-row{background:var(--row-stripe);border:0;border-radius:13px;padding:10px;margin:9px 0}
 #myTeam :is(#mt-cups,#mt-players) .mt-row:nth-child(even){background:var(--row-stripe)}
