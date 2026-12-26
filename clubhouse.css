@@ -20,8 +20,6 @@ body :is(#table,#matches,#draw,#cups) .standings-banner {
   border: 0;
   background: var(--rail);
 }
-body .directory-hero::before { display: none; }
-body .page .directory-hero { background: var(--rail); }
 #matches .cup-data-nav button.active { background: var(--rail); color: white; }
 
 .home-dashboard {

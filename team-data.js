@@ -110,21 +110,22 @@
     if (!section) return;
     const previousSearch = section.querySelector('#directorySearch')?.value || '';
     section.innerHTML = `
-      <div class="directory-hero">
-        <p>IKSU Brännboll</p>
+      <div class="cup-data-head">
         <h1 class="heading">Alla lag &amp; Spelare</h1>
         <div class="directory-toolbar">
           <button type="button" class="btn" id="applyTeam">Anmäl nytt lag</button>
           <button type="button" class="btn light" id="requestTeamChange">Ansök om lagbyte</button>
         </div>
       </div>
+      <section class="cup-data-panel directory-panel">
       <div class="directory-header">
         <div><h2>Lagöversikt</h2><p id="directoryCount" role="status"></p></div>
         <label for="directorySearch">Sök lag eller ort
           <input id="directorySearch" type="search" placeholder="Sök lagnamn eller hemort" autocomplete="off">
         </label>
       </div>
-      <div id="teamDirectory" class="team-directory"></div>`;
+      <div id="teamDirectory" class="team-directory"></div>
+      </section>`;
     const managed = teams.filter(team => team.team_admin_user_id === currentUserId());
     if (managed.length) {
       const register = document.createElement('button');

@@ -104,9 +104,6 @@ body :is(#table,#matches,#draw,#cups) {
 }
 body .standings-banner { border-radius: var(--card-radius); border-left-color: var(--site-orange); }
 .standings-group-head { background: #f1f1f1; }
-body .directory-hero { background: var(--rail); }
-body .directory-hero::before { border-color: color-mix(in srgb, var(--site-orange) 50%, transparent); }
-body .directory-hero::after { display: none; }
 body .cup-data-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); }
 
 .home-dashboard {
