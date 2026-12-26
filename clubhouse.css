@@ -122,7 +122,18 @@ body .page .directory-hero { background: var(--rail); }
   border-color: #303030;
   color: var(--menu-text);
 }
-#sidebar .brand img { background: white; }
+#sidebar .brand {
+  gap: 8px;
+  padding-inline: 0;
+}
+#sidebar .brand img {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+#sidebar #closeMenu { flex: none; }
 #sidebar :is(summary,.nav > button) {
   color: var(--menu-text);
   gap: 10px;
@@ -161,7 +172,6 @@ body .page .directory-hero { background: var(--rail); }
     margin: 16px 0 16px 16px;
     border-radius: 26px;
   }
-  #sidebar .brand img { height: 61px; }
   .shell .main { padding-inline: clamp(20px, 3vw, 42px); }
   .shell .main .top { margin-inline: 0; padding-inline: 0; }
 }
