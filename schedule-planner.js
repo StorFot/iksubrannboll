@@ -17,8 +17,45 @@
 
   window.cupClock = {local,timestamp};
 
-  window.openSchedulePlanner = ({cup,matches,teams,saveMatch,onSaved}) => {
-    const eligible = matches.filter(m => m.phase === 'group' && m.result_status === 'pending' &&
+  const matchDate = new Intl.DateTimeFormat('sv-SE',{
+    timeZone:'Europe/Stockholm',dateStyle:'short',timeStyle:'short'
+  });
+  const planNames = count => Array.from({length:Math.min(20,Math.max(1,Number(count)||1))},(_,i) => 'Plan ' + (i+1));
+  const matchLocation = match => [
+    match.scheduled_at ? matchDate.format(new Date(match.scheduled_at)) : 'Tid meddelas',
+    match.field_name || 'Plan meddelas'
+  ].join(' · ');
+  window.cupSchedule = {planNames,matchLocation};
+
+  window.renderTeamFixtures = async (target,client,teamId) => {
+    const {data,error} = await client.from('cup_matches')
+      .select('scheduled_at,field_name,group_name,round_name,cups(name,status),home:teams!cup_matches_home_team_id_fkey(name),away:teams!cup_matches_away_team_id_fkey(name)')
+      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+      .order('scheduled_at',{nullsFirst:false});
+    if (!target.isConnected) return;
+    if (error) { target.textContent = 'Lagets spelschema kunde inte hämtas.'; return; }
+    const matches = (data || []).filter(match => !['complete','cancelled','draft'].includes(match.cups?.status));
+    if (!matches.length) { target.textContent = 'Inga matcher i aktuella cuper ännu.'; return; }
+    target.replaceChildren();
+    for (const match of matches) {
+      const row = document.createElement('div');
+      row.className = 'cup-data-row';
+      const text = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = (match.home?.name || 'Lag ej tilldelat') + ' – ' + (match.away?.name || 'Lag ej tilldelat');
+      const meta = document.createElement('small');
+      meta.textContent = [match.cups?.name,match.group_name || match.round_name].filter(Boolean).join(' · ');
+      const placement = document.createElement('small');
+      placement.className = 'match-placement';
+      placement.textContent = matchLocation(match);
+      text.append(title,meta,placement);
+      row.append(text);
+      target.append(row);
+    }
+  };
+
+  window.openSchedulePlanner = ({cup,matches,teams,phase = 'group',saveFieldCount,saveMatch,onSaved}) => {
+    const eligible = matches.filter(m => m.phase === phase && m.result_status === 'pending' &&
       m.home_team_id && m.away_team_id);
     const fixed = matches.filter(m => m.scheduled_at && !eligible.includes(m)).map(match => ({
       match, time:Date.parse(match.scheduled_at),field:match.field_name || ''
@@ -33,7 +70,7 @@
         <label>Första matchstart (svensk tid)<input type="datetime-local" name="start" required></label>
         <label>Matchlängd (minuter)<input type="number" name="duration" value="24" min="1" max="180" required></label>
         <label>Tid mellan matchstarter (minuter)<input type="number" name="step" value="30" min="1" max="240" required></label>
-        <label>Antal planer<input type="number" name="fields" value="1" min="1" max="20" required></label>
+        <label>Antal planer<input type="number" name="fields" min="1" max="20" required></label>
         <label>Lunch börjar<input type="time" name="lunch" value="12:00" required></label>
         <label>Lunchpaus (minuter, 0 för ingen)<input type="number" name="pause" value="45" min="0" max="240" required></label>
       </div><button class="btn">Förhandsgranska schema</button></fieldset></form>
@@ -45,7 +82,7 @@
     const status = dialog.querySelector('[role=status]');
     const save = dialog.querySelector('[data-save]');
     const close = dialog.querySelector('[data-close]');
-    dialog.querySelector('[data-cup-name]').textContent = cup.name + ' · Gruppspel';
+    dialog.querySelector('[data-cup-name]').textContent = cup.name + (phase === 'group' ? ' · Gruppspel' : ' · Slutspel');
     const scheduled = eligible.map(m => Date.parse(m.scheduled_at)).filter(Number.isFinite);
     inputs.start.value = scheduled.length ? local(Math.min(...scheduled))
       : cup.event_start_local ? cup.event_start_local.slice(0,16) : local(Date.now()).slice(0,10) + 'T09:00';
@@ -54,7 +91,7 @@
     inputs.fields.value = cup.planned_fields ?? 1;
     inputs.lunch.value = cup.planned_lunch_start?.slice(0,5) || '12:00';
     inputs.pause.value = cup.planned_lunch_minutes ?? 45;
-    let rows = [], settings, saving = false;
+    let rows = [], settings, saving = false, savedFields = Number(inputs.fields.value);
 
     function clear() {
       rows = [];
@@ -101,11 +138,13 @@
       const body = preview.querySelector('tbody');
       for (const row of rows) {
         const tr = document.createElement('tr');
-        tr.innerHTML = '<th scope="row"></th><td><input type="datetime-local" required></td><td><input type="text" maxlength="40" required></td><td></td>';
+        tr.innerHTML = '<th scope="row"></th><td><input type="datetime-local" required></td><td><select required></select></td><td></td>';
         const title = (teams.get(row.match.home_team_id)?.name || 'Hemmalag') + ' – ' +
           (teams.get(row.match.away_team_id)?.name || 'Bortalag');
         tr.querySelector('th').textContent = title;
-        const [time,field] = tr.querySelectorAll('input');
+        const time = tr.querySelector('input');
+        const field = tr.querySelector('select');
+        for (const name of planNames(inputs.fields.value)) field.add(new Option(name,name));
         time.value = local(row.time);
         field.value = row.field;
         time.setAttribute('aria-label','Starttid för ' + title);
@@ -136,8 +175,7 @@
       const remaining = [...eligible];
       while (remaining.length) {
         if (pause && time < lunch + pause && time + duration > lunch) time = lunch + pause;
-        for (let p=1;p<=Number(inputs.fields.value);p++) {
-          const field = 'Plan ' + p;
+        for (const field of planNames(inputs.fields.value)) {
           const index = remaining.findIndex(match => !conflict({match,time,field},[...fixed,...rows]));
           if (index >= 0) rows.push({match:remaining.splice(index,1)[0],time,field});
         }
@@ -148,11 +186,16 @@
 
     save.onclick = async () => {
       if (saving || !rows.length || !validate()) return;
-      if (scheduled.length && !confirm('Spara schemat? Befintliga tider och planer för de här ospelade gruppmatcherna ersätts.')) return;
+      if (scheduled.length && !confirm('Spara schemat? Befintliga tider och planer för de här ospelade matcherna ersätts.')) return;
       saving = save.disabled = close.disabled = true;
-      dialog.querySelectorAll('input, form button').forEach(el => {el.disabled = true;});
+      dialog.querySelectorAll('input, select, form button').forEach(el => {el.disabled = true;});
       let saved = 0;
       try {
+        const count = Number(inputs.fields.value);
+        if (count !== savedFields) {
+          await saveFieldCount(count);
+          savedFields = count;
+        }
         for (const {match,time,field} of rows) {
           status.textContent = 'Sparar ' + (saved+1) + ' av ' + rows.length + ' matcher…';
           await saveMatch(match.id,new Date(time).toISOString(),field.trim());
@@ -164,7 +207,7 @@
         status.textContent = saved + ' av ' + rows.length + ' matcher sparades. ' + (error.message || 'Försök igen.');
       } finally {
         saving = close.disabled = save.disabled = false;
-        dialog.querySelectorAll('input, form button').forEach(el => {el.disabled = false;});
+        dialog.querySelectorAll('input, select, form button').forEach(el => {el.disabled = false;});
         await onSaved();
       }
     };

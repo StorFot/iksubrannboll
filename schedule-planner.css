@@ -6,10 +6,14 @@
 .schedule-planner fieldset{margin:0;border:0;padding:0;min-width:0}
 .planner-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;margin-bottom:16px}
 .schedule-planner label{font-size:13px;font-weight:650}
-.schedule-planner input{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #d5ccc4;border-radius:8px;font:inherit;color:inherit;background:white}
+.schedule-planner :is(input,select){display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #d5ccc4;border-radius:8px;font:inherit;color:inherit;background:white}
 .planner-table{overflow:auto;margin:12px 0}
 .planner-table table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
 .planner-table th,.planner-table td{padding:7px;min-width:120px}
 .planner-table tr:nth-child(even){background:#faf9f8}
 .planner-table tr.planner-conflict{background:#ffeadf;color:#802900}
 .schedule-planner [hidden]{display:none}
+
+.group-schedule { padding: 10px 15px; }
+.group-schedule summary { cursor: pointer; font-weight: 700; }
+body .page .match-placement { display: block; margin: 4px 0; color: var(--ink); font-size: 13px; font-weight: 700; }

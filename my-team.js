@@ -192,6 +192,7 @@
           ${cups.map(r=>`<div class="mt-row"><span class="mt-avatar" aria-hidden="true">★</span><div><b>${esc(r.cups?.name || 'Cup')}</b><small>${esc([r.cups?.year,r.group_name].filter(Boolean).join(' · '))}</small></div>
           <span class="mt-tag">${r.status==='pending'?'Väntar på svar':r.cups?.status==='complete'?'Avslutad':r.cups?.status==='cancelled'?'Inställd':'Godkänd'}</span></div>`).join('') || '<p>Inga cupanmälningar ännu.</p>'}
           <button class="btn" data-cup>${manage?'Anmäl till cup':'Visa alla cuper'} →</button></article>
+          <article class="mt-card"><h2>Lagets spelschema</h2><div data-team-fixtures>Hämtar matcher…</div></article>
         </div><article class="mt-card" id="mt-players" tabindex="-1"><div class="mt-head"><h2>Spelartrupp</h2><span class="mt-tag">${ids.length} / 13</span></div>
         ${players.map(p=>`<div class="mt-row"><span class="mt-avatar" data-profile-photo="${esc(p.id)}">${initials(p.full_name||'?')}</span><div><b>${teamLogos.html(id)}${esc(p.full_name||'Spelare')}${p.id===user?' (du)':''}</b>
           <small>${esc([p.id===admin?'Lagadmin':'',p.batting_style,p.started_year && 'Sedan '+p.started_year].filter(Boolean).join(' · '))}</small></div></div>`).join('')}
@@ -208,6 +209,7 @@
       root.querySelector('[data-cup]').onclick = () => manage ? register(team) : go('cups');
       personalize(root,team,style.data || {theme:0,photo:null},client);
       window.loadProfilePhotos?.(root);
+      window.renderTeamFixtures(root.querySelector('[data-team-fixtures]'),client,id);
     } catch (error) {
       console.error('Mitt lag',error);
       root.innerHTML = '<p>Kunde inte hämta laget.</p><button class="btn">Försök igen</button>';

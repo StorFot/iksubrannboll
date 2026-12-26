@@ -188,7 +188,7 @@
     const isTeamAdmin = team.team_admin_user_id === currentUserId() || canCupAdmin();
     const section = document.getElementById('teamProfile');
     if (version !== profileLoadVersion || user !== currentUserId()) return;
-    section.innerHTML = `<div class="mt">${teamAppearanceView.banner(team,ids.length,escape,{primary:true})}<div class="toolbar"><button class="btn light" id="backToTeams">← Alla lag</button>${isTeamAdmin?'<button class="btn" id="editTeamData">Redigera laguppgifter</button>':''}</div><div class="mt-card team-profile-card"><p>${escape(team.short_description || 'Laget har inte lagt till någon beskrivning ännu.')}</p><p class="notice">Lagadministratör: ${escape(adminResult.data?.full_name || 'Ej utsedd')}</p></div>${isTeamAdmin?'<div class="mt-card" id="teamRequests"><h3>Väntande medlemsansökningar</h3><div id="teamRequestsList"></div></div>':''}<h2 class="section-title">Spelare</h2><div class="player-grid" id="teamPlayers"></div></div>`;
+    section.innerHTML = `<div class="mt">${teamAppearanceView.banner(team,ids.length,escape,{primary:true})}<div class="toolbar"><button class="btn light" id="backToTeams">← Alla lag</button>${isTeamAdmin?'<button class="btn" id="editTeamData">Redigera laguppgifter</button>':''}</div><div class="mt-card team-profile-card"><p>${escape(team.short_description || 'Laget har inte lagt till någon beskrivning ännu.')}</p><p class="notice">Lagadministratör: ${escape(adminResult.data?.full_name || 'Ej utsedd')}</p></div>${isTeamAdmin?'<div class="mt-card" id="teamRequests"><h3>Väntande medlemsansökningar</h3><div id="teamRequestsList"></div></div>':''}<div class="mt-card"><h2>Lagets spelschema</h2><div data-team-fixtures>Hämtar matcher…</div></div><h2 class="section-title">Spelare</h2><div class="player-grid" id="teamPlayers"></div></div>`;
     teamAppearanceView.apply(section.querySelector('.mt'),styleResult.data);
     section.querySelector('#backToTeams').onclick = () => go('teams');
     if (isTeamAdmin) {
@@ -229,6 +229,7 @@
     if (version === profileLoadVersion && user === currentUserId()) {
       go('teamProfile');
       window.loadProfilePhotos?.(section);
+      window.renderTeamFixtures(section.querySelector('[data-team-fixtures]'),client,teamId);
     }
   }
 
