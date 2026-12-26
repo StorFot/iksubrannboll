@@ -59,15 +59,12 @@
 #cups .cup-choice .eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #cups .cup-choice .cup-data-pill{letter-spacing:normal;text-transform:none}
 
-#cups .standings-banner{
-  background:radial-gradient(ellipse at 92% 120%,#eb621f66,transparent 58%),
-    linear-gradient(117deg,#a12c06,#b83a08);
-  border-left-color:#ff9a5c;
-}
-#cups .standings-banner :is(p,dt){color:#fff3e9}
-#cups .cup-choice.is-selected{background:#fff5eb;border-color:#e57745}
-#cups .cup-choice h3,#cups .cup-registration-list>h2{color:#8e2c08}
-#cups .btn{background:#b93708;color:#fff}
-#cups .btn.light{background:#fff2e8;color:#8e2c08;border-color:#db8c64}
+#cups{--stand-accent:var(--menu-accent);--cup-orange-text:color-mix(in srgb,var(--menu-accent) 52%,#321200);--cup-orange-tint:color-mix(in srgb,var(--menu-accent) 13%,white)}
+#cups .standings-banner{background:var(--menu-accent);border-left-color:var(--menu-accent);color:#28150d}
+#cups .standings-banner :is(p,dt){color:#28150d}
+#cups .standings-banner dl>div{background:#ffffff43;border-color:#fff5}
+#cups .cup-choice.is-selected{background:var(--cup-orange-tint);border-color:var(--menu-accent)}
+#cups .cup-choice h3,#cups .cup-registration-list>h2,#cups .cup-data-kpi b,#cups .cup-location a{color:var(--cup-orange-text)}
+#cups .btn{background:var(--menu-accent);color:#28150d}
+#cups .btn.light{background:var(--cup-orange-tint);color:var(--cup-orange-text);border-color:var(--menu-accent)}
 #cups .btn:hover{filter:brightness(.93)}
-#cups .cup-data-kpi b,#cups .cup-location a{color:#992e08}
