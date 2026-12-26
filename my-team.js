@@ -11,12 +11,12 @@
     const meta = [team.home_town,team.founded_year && 'Grundat '+team.founded_year].filter(Boolean).join(' · ');
     return `<div class="mt-banner">
       <div class="mt-copy"><small>IKSU · BRÄNNBOLL</small>
-        <${title}>${teamLogos.html(team.id)}${escape(team.name)}</${title}>
+        <${title}>${escape(team.name)}</${title}>
         ${meta ? '<div>' + escape(meta) + '</div>' : ''}
         <div class="mt-numbers"><span><b>${playerCount}</b> spelare</span>
         ${cupCount === null ? '' : `<span><b>${cupCount}</b> ${cupCount === 1 ? 'cup' : 'cuper'}</span>`}</div>
       </div>
-      <div class="mt-media"><strong class="mt-emblem" aria-hidden="true">${escape(initials)}</strong>
+      <div class="mt-media">${teamLogos.html(team.id)}<strong class="mt-emblem" aria-hidden="true">${escape(initials)}</strong>
         <img hidden class="mt-photo" alt="Lagbild för ${escape(team.name)}"></div>
     </div>`;
   }
@@ -160,13 +160,14 @@
       const cups = entries.filter(r => r.team_id ? r.team_id === id :
         r.requested_team_name.trim().toLowerCase() === team.name.trim().toLowerCase());
       const manage = admin === user || canCupAdmin();
-      const edit = manage && !style.error;
+      const ownsAppearance = admin === user;
+      const edit = ownsAppearance && !style.error;
       const initials = name => esc(name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
       root.innerHTML = `
         <div class="mt-head"><h1 class="heading">Mitt lag</h1>
           ${edit?'<button class="btn light" data-style aria-expanded="false">Anpassa sidan</button>':''}</div>
         ${banner(team,ids.length,esc,{cupCount:cups.length})}
-        <div class="mt-feedback" role="status">${style.error && manage?'Utseendet kunde inte hämtas. Kontrollera att my-team.sql har körts i Supabase.':''}</div>
+        <div class="mt-feedback" role="status">${style.error && ownsAppearance?'Utseendet kunde inte hämtas. Kontrollera att my-team.sql har körts i Supabase.':''}</div>
         ${edit?`<form hidden class="mt-card mt-editor"><fieldset><legend>Lagets utseende</legend>
           <p>Välj ett färgtema för hela laget.</p>
           <div class="mt-colors">${palette.map(([name,color],i)=>`<input type="radio" name="theme" value="${i}" title="${name}" aria-label="${name}" style="--swatch:${color}">`).join('')}</div>
@@ -183,7 +184,7 @@
           <article class="mt-card" id="mt-about" tabindex="-1"><h2>Om laget</h2><p>${esc(team.short_description || 'Ingen beskrivning ännu.')}</p>
           <small>Lagadministratör</small><p>${esc(profiles.find(p=>p.id===admin)?.full_name || (admin?'Namn saknas':'Ej utsedd'))}</p>
           ${manage && requests.count ? `<p><b>${requests.count === 1 ? '1 ny medlemsansökan' : requests.count + ' nya medlemsansökningar'}</b></p>` : ''}
-          ${manage ? '<button class="btn light" data-logo>Ändra laglogotyp</button>' : ''}
+          ${ownsAppearance ? '<button class="btn light" data-logo>Ändra laglogotyp</button>' : ''}
           <button class="btn light" data-team>${manage?(requests.count?'Granska ansökningar':'Hantera laget'):'Visa lagprofil'} →</button></article>
           <article class="mt-card" id="mt-cups" tabindex="-1"><h2>Våra cuper</h2>
           ${cups.map(r=>`<div class="mt-row"><span class="mt-avatar" aria-hidden="true">★</span><div><b>${esc(r.cups?.name || 'Cup')}</b><small>${esc([r.cups?.year,r.group_name].filter(Boolean).join(' · '))}</small></div>
@@ -200,7 +201,7 @@
           section.scrollIntoView({block:'start'});
         };
       });
-      if (manage) root.querySelector('[data-logo]').onclick = () => teamLogos.edit(team);
+      if (ownsAppearance) root.querySelector('[data-logo]').onclick = () => teamLogos.edit(team);
       root.querySelector('[data-team]').onclick = () => openTeam(id);
       root.querySelector('[data-cup]').onclick = () => manage ? register(team) : go('cups');
       personalize(root,team,style.data || {theme:0,photo:null},client);

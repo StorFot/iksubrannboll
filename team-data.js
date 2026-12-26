@@ -194,11 +194,15 @@
       register.className = 'btn';
       register.textContent = 'Anmäl till cup';
       register.onclick = () => showCupRegistration([team]);
-      const logoButton = document.createElement('button');
-      logoButton.className = 'btn light';
-      logoButton.textContent = 'Ändra laglogotyp';
-      logoButton.onclick = () => teamLogos.edit(team);
-      section.querySelector('#editTeamData').before(register,logoButton);
+      const edit = section.querySelector('#editTeamData');
+      edit.before(register);
+      if (team.team_admin_user_id === currentUserId()) {
+        const logoButton = document.createElement('button');
+        logoButton.className = 'btn light';
+        logoButton.textContent = 'Ändra laglogotyp';
+        logoButton.onclick = () => teamLogos.edit(team);
+        edit.before(logoButton);
+      }
       section.querySelector('#editTeamData').onclick = () => showEditTeam(team);
       const reqs = requestsResult.data || [], host = section.querySelector('#teamRequestsList');
       if (!reqs.length) host.innerHTML = '<p class="notice">Inga väntande ansökningar.</p>';

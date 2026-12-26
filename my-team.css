@@ -94,3 +94,11 @@
   .mt-shortcuts button{flex-direction:column;justify-content:center;text-align:center;padding:8px 4px;gap:6px;font-size:12px}
   .mt-shortcuts button>span{width:32px;height:32px}
 }
+.mt-media team-logo:not(:empty){
+  position:relative;z-index:1;width:clamp(100px,17vw,184px);height:auto;aspect-ratio:1;
+  margin:12px;padding:12px;border-radius:22px;background:#fff;box-shadow:0 10px 24px #15111a4d;
+}
+.mt-media:has(team-logo img) .mt-emblem{display:none}
+.mt-media:has(.mt-photo:not([hidden])) team-logo:not(:empty){
+  position:absolute;bottom:0;left:0;width:clamp(78px,11vw,120px);padding:8px;
+}
