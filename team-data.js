@@ -170,19 +170,24 @@
     section.querySelector('#requestTeamChange').onclick = showMembershipRequest;
   }
 
+  let profileLoadVersion = 0;
   async function openTeam(teamId) {
     const team = teams.find(item => item.id === teamId); if (!team) return;
     currentTeamId = teamId;
-    const [membersResult, adminResult, requestsResult] = await Promise.all([
+    const version = ++profileLoadVersion, user = currentUserId();
+    const [membersResult, adminResult, requestsResult, styleResult] = await Promise.all([
       client.from('team_memberships').select('user_id,status,requested_at').eq('team_id', teamId).eq('status','approved'),
       client.from('user_profiles').select('id,full_name,started_year,batting_style').eq('id', team.team_admin_user_id).maybeSingle(),
-      client.from('team_memberships').select('id,user_id,requested_at').eq('team_id', teamId).eq('status','pending')
+      client.from('team_memberships').select('id,user_id,requested_at').eq('team_id', teamId).eq('status','pending'),
+      client.from('team_appearance').select('theme,photo').eq('team_id',teamId).maybeSingle()
     ]);
     const ids = (membersResult.data || []).map(row => row.user_id);
     const { data: players } = ids.length ? await client.from('user_profiles').select('id,full_name,started_year,batting_style').in('id', ids).order('full_name') : {data:[]};
     const isTeamAdmin = team.team_admin_user_id === currentUserId() || canCupAdmin();
     const section = document.getElementById('teamProfile');
-    section.innerHTML = `<div class="eyebrow">Lagprofil</div><h1 class="heading">${teamLogos.html(team.id)}${escape(team.name)}</h1><p class="sub">${escape(team.home_town || 'Hemort saknas')} · Grundat ${escape(team.founded_year || '—')}</p><div class="toolbar"><button class="btn light" id="backToTeams">← Alla lag</button>${isTeamAdmin?'<button class="btn" id="editTeamData">Redigera laguppgifter</button>':''}<span class="pill">${(players||[]).length}/13 spelare</span></div><div class="card team-profile-card"><p>${escape(team.short_description || 'Laget har inte lagt till någon beskrivning ännu.')}</p><p class="notice">Lagadministratör: ${escape(adminResult.data?.full_name || 'Ej utsedd')}</p></div>${isTeamAdmin?'<div class="card" id="teamRequests"><h3>Väntande medlemsansökningar</h3><div id="teamRequestsList"></div></div>':''}<h2 class="section-title">Spelare</h2><div class="player-grid" id="teamPlayers"></div>`;
+    if (version !== profileLoadVersion || user !== currentUserId()) return;
+    section.innerHTML = `<div class="mt">${teamAppearanceView.banner(team,ids.length,escape,{primary:true})}<div class="toolbar"><button class="btn light" id="backToTeams">← Alla lag</button>${isTeamAdmin?'<button class="btn" id="editTeamData">Redigera laguppgifter</button>':''}</div><div class="mt-card team-profile-card"><p>${escape(team.short_description || 'Laget har inte lagt till någon beskrivning ännu.')}</p><p class="notice">Lagadministratör: ${escape(adminResult.data?.full_name || 'Ej utsedd')}</p></div>${isTeamAdmin?'<div class="mt-card" id="teamRequests"><h3>Väntande medlemsansökningar</h3><div id="teamRequestsList"></div></div>':''}<h2 class="section-title">Spelare</h2><div class="player-grid" id="teamPlayers"></div></div>`;
+    teamAppearanceView.apply(section.querySelector('.mt'),styleResult.data);
     section.querySelector('#backToTeams').onclick = () => go('teams');
     if (isTeamAdmin) {
       const register = document.createElement('button');
@@ -215,7 +220,7 @@
       card.innerHTML=`<div class="player-avatar">${escape(initials)}</div><div><b>${teamLogos.html(team.id)}${escape(player.full_name)}</b><small>${escape(player.batting_style||'Slagstil saknas')} · Började ${escape(player.started_year||'—')}</small></div>`;
       list.append(card);
     });
-    go('teamProfile');
+    if (version === profileLoadVersion && user === currentUserId()) go('teamProfile');
   }
 
   async function showCupRegistration(options) {

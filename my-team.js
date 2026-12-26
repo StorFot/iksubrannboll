@@ -5,6 +5,34 @@
     ['Grön','#267449'], ['Oliv','#71791d'], ['Guld','#b57504'], ['Grafit','#394455']
   ];
 
+  function banner(team, playerCount, escape, {primary = false, cupCount = null} = {}) {
+    const title = primary ? 'h1' : 'h2';
+    const initials = team.name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase();
+    const meta = [team.home_town,team.founded_year && 'Grundat '+team.founded_year].filter(Boolean).join(' · ');
+    return `<div class="mt-banner">
+      <div class="mt-copy"><small>IKSU · BRÄNNBOLL</small>
+        <${title}>${teamLogos.html(team.id)}${escape(team.name)}</${title}>
+        ${meta ? '<div>' + escape(meta) + '</div>' : ''}
+        <div class="mt-numbers"><span><b>${playerCount}</b> spelare</span>
+        ${cupCount === null ? '' : `<span><b>${cupCount}</b> ${cupCount === 1 ? 'cup' : 'cuper'}</span>`}</div>
+      </div>
+      <div class="mt-media"><strong class="mt-emblem" aria-hidden="true">${escape(initials)}</strong>
+        <img hidden class="mt-photo" alt="Lagbild för ${escape(team.name)}"></div>
+    </div>`;
+  }
+
+  function apply(root, appearance) {
+    root.style.setProperty('--accent', (palette[appearance?.theme] || palette[0])[1]);
+    const photo = appearance?.photo;
+    const picture = root.querySelector('.mt-photo');
+    picture.hidden = !photo;
+    if (photo) picture.src = photo;
+    else picture.removeAttribute('src');
+    root.querySelector('.mt-emblem').hidden = !!photo;
+  }
+
+  window.teamAppearanceView = {banner,apply};
+
   async function compress(file) {
     if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 12*1024*1024)
       throw Error('Välj en JPG-, PNG- eller WebP-bild på högst 12 MB.');
@@ -31,12 +59,7 @@
     const editor = root.querySelector('.mt-editor');
     let theme = saved.theme, photo = saved.photo;
     const preview = () => {
-      root.style.setProperty('--accent', palette[theme][1]);
-      const picture = root.querySelector('.mt-photo');
-      picture.hidden = !photo;
-      if (photo) picture.src = photo;
-      else picture.removeAttribute('src');
-      root.querySelector('.mt-emblem').hidden = !!photo;
+      apply(root,{theme,photo});
       if (editor) editor.querySelector('[data-remove]').hidden = !photo;
     };
     preview();
@@ -139,17 +162,10 @@
       const manage = admin === user || canCupAdmin();
       const edit = manage && !style.error;
       const initials = name => esc(name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
-      const meta = [team.home_town,team.founded_year && 'Grundat '+team.founded_year].filter(Boolean);
       root.innerHTML = `
         <div class="mt-head"><h1 class="heading">Mitt lag</h1>
           ${edit?'<button class="btn light" data-style aria-expanded="false">Anpassa sidan</button>':''}</div>
-        <div class="mt-banner">
-          <div class="mt-copy"><small>IKSU · BRÄNNBOLL</small><h2>${teamLogos.html(team.id)}${esc(team.name)}</h2>
-          <div>${esc(meta.join(' · '))}</div>
-          <div class="mt-numbers"><span><b>${ids.length}</b> spelare</span><span><b>${cups.length}</b> ${cups.length===1?'cup':'cuper'}</span></div></div>
-          <div class="mt-media"><strong class="mt-emblem" aria-hidden="true">${initials(team.name)}</strong>
-          <img hidden class="mt-photo" alt="Lagbild för ${esc(team.name)}"></div>
-        </div>
+        ${banner(team,ids.length,esc,{cupCount:cups.length})}
         <div class="mt-feedback" role="status">${style.error && manage?'Utseendet kunde inte hämtas. Kontrollera att my-team.sql har körts i Supabase.':''}</div>
         ${edit?`<form hidden class="mt-card mt-editor"><fieldset><legend>Lagets utseende</legend>
           <p>Välj ett färgtema för hela laget.</p>
