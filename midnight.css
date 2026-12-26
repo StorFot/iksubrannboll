@@ -1,0 +1,161 @@
+:root {
+  --night: #111722;
+  --night-raised: #202734;
+  --night-line: #343e4f;
+  --night-text: #f5f7fc;
+  --night-muted: #bec7d6;
+  --card-radius: 25px;
+}
+
+body { background: #090c12; }
+.shell {
+  background: radial-gradient(ellipse at 42% 0, #263348 0, var(--night) 39rem);
+  color: var(--night-text);
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.shell .main { width: 100%; max-width: 1480px; margin-inline: auto; }
+.shell .main .top { border-color: var(--night-line); }
+.shell #crumb { color: var(--night-text); }
+.shell .crumb, .shell .topright .season { color: var(--night-muted); }
+.shell .topright .season {
+  background: var(--night-raised);
+  border: 1px solid var(--night-line);
+  border-radius: 999px;
+}
+.shell .logout { border-radius: 999px; }
+.shell #openMenu { color: var(--night-text); }
+.page { --muted: var(--night-muted); }
+.page .heading { letter-spacing: -.035em; font-weight: 500; }
+.page > .heading { margin-bottom: 18px; }
+.page > :is(.eyebrow,.sub) { color: var(--night-muted); }
+
+body .page :is(.card,.stat,.article,.cup-data-panel,.cup-data-card,.cup-data-kpi,
+  .cup-create-form,.mt-card,.directory-card,.directory-empty,.winner-card,.player-card,
+  .profile-head,.mt-head,.directory-header,.cup-data-head) {
+  --muted: #626a77;
+  color: var(--ink);
+  background: var(--surface);
+}
+body .page :is(.card,.article,.cup-data-panel,.cup-data-card,.cup-create-form,.mt-card) {
+  border-color: #e2e6ed;
+}
+body .page :is(.cup-data-head,.mt-head) :is(.heading,.sub) { color: var(--ink); }
+body .page .cup-data-panel .cup-data-head { padding: 0; }
+body .page .directory-card:nth-child(even of .directory-card) { background: var(--row-stripe); }
+body .page .directory-card:hover { border-color: var(--site-orange); background: var(--orange-tint); }
+body :is(#table,#matches,#draw,#cups) .standings-banner {
+  background: var(--night-raised);
+  border: 1px solid var(--night-line);
+  margin-bottom: 18px;
+}
+.standings-banner dd { color: var(--night-text); }
+.standings-banner :is(p,dt) { color: var(--night-muted); }
+body .page .directory-hero {
+  background: var(--night-raised);
+  border: 1px solid var(--night-line);
+}
+body .page .directory-hero::before { display: none; }
+body .page .directory-hero .heading { font-size: clamp(29px, 4vw, 46px); }
+body .page .directory-hero p { color: var(--night-muted); }
+body .page > .cup-data-cup-select { color: var(--night-text); }
+body .page .cup-choice.is-selected { box-shadow: inset 0 0 0 1px var(--site-orange); }
+
+.auth-screen {
+  background: radial-gradient(ellipse at 50% 10%, #27354b, var(--night) 54%, #090c12);
+}
+.auth-box { border: 0; box-shadow: 0 26px 65px #0006; }
+
+body .home-dashboard .hero {
+  background: var(--night-raised);
+  border: 1px solid var(--night-line);
+  min-height: 215px;
+}
+body .home-dashboard .hero h2 { font-weight: 500; }
+body .home-dashboard .hero :is(small,p) { color: var(--night-muted); }
+body .home-dashboard .home-capacity {
+  background: var(--site-orange);
+  border-color: var(--site-orange);
+}
+.home-ring > div { background: var(--night-raised); }
+.home-ring { background: conic-gradient(var(--site-orange) var(--completion), var(--night-line) 0); }
+
+body .home-dashboard .home-results {
+  background: var(--night-raised);
+  color: var(--night-text);
+  border-color: var(--night-line);
+  --row-stripe: #2a3241;
+}
+.home-results :is(.cup-data-muted,.cup-data-row small) { color: var(--night-muted); }
+.home-results .cup-data-row { border-color: var(--night-line); }
+.home-results .cup-data-score { color: var(--night-text); }
+body .home-results .btn.light { background: #303949; color: white; border-color: #4a576b; }
+#matches .cup-data-nav button:not(.active) { background: var(--night-raised); color: var(--night-text); border-color: var(--night-line); }
+#matches .cup-data-nav button.active { background: var(--site-orange); color: white; border-color: var(--site-orange); }
+
+@media (min-width: 901px) {
+  .shell { width: min(100% - 36px, 1540px); margin: 18px auto; border: 1px solid var(--night-line); border-radius: 30px; }
+  #sidebar {
+    z-index: 20;
+    position: relative;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px clamp(14px, 2.2vw, 34px);
+    border-radius: 30px 30px 0 0;
+    border-bottom: 1px solid var(--night-line);
+    background: #182232;
+  }
+  #sidebar .brand { padding: 0; }
+  #sidebar .brand img { height: 45px; border-radius: 999px; padding: 5px 12px; }
+  #sidebar .nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  #sidebar .nav > details { position: relative; }
+  #sidebar :is(summary,.nav > button) {
+    background: transparent;
+    color: #242a34;
+    border-radius: 999px;
+    padding: 4px 11px 4px 5px;
+    gap: 5px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  #sidebar :is(summary,.nav > button):hover { background: #eef0f4; }
+  #sidebar summary::after { margin-right: 0; }
+  #sidebar .tile { width: 30px; height: 30px; border-radius: 50%; background: #edf0f5; color: #343c4a; }
+  #sidebar .tile svg { width: 16px; height: 16px; }
+  #sidebar :is(.nav > .active,details:has(.active) summary) { background: var(--site-orange); color: #141414; }
+  #sidebar .subnav {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 216px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--night-line);
+    border-radius: 17px;
+    background: var(--night-raised);
+    box-shadow: 0 12px 26px #0004;
+    max-height: 70vh;
+    overflow: auto;
+  }
+  #sidebar .subnav .active::before { display: none; }
+  #sidebar .sidebottom { margin: 0; padding: 0; border: 0; }
+  #sidebar .sidebottom > .details, #sidebar .person .details { display: none; }
+  #sidebar .avatar { border-radius: 50%; }
+}
+@media (max-width: 900px) {
+  #sidebar { background: var(--night); }
+  .shell .main .top { background: #182232; }
+}
