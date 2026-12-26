@@ -12,6 +12,8 @@
 .standings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px}
 :is(#table,#matches,#draw) .standings-group{padding:0;margin:0;overflow:hidden;border-color:var(--stand-line)}
 .standings-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#f4f3f1;border-bottom:1px solid var(--stand-line)}
+#table .standings-group-head{background:var(--site-orange);color:var(--ink);border-bottom:0}
+#table .standings-group-head span{background:#fff;color:var(--ink)}
 .standings-group-head h3{margin:0;font-size:16px}
 .standings-group-head span,.bracket-status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--orange-tint);color:var(--site-orange)}
 :is(#table,#matches,#draw) .cup-data-table :is(th,td){font-variant-numeric:tabular-nums}
