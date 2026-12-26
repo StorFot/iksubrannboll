@@ -14,7 +14,7 @@
       if (marker) { marker.remove(); marker = null; }
       return;
     }
-    if (!marker) marker = L.circleMarker([lat,lon],{radius:10,color:'#fff',weight:3,fillColor:'#d94c15',fillOpacity:1}).addTo(map);
+    if (!marker) marker = L.circleMarker([lat,lon],{radius:10,color:'#fff',weight:3,fillColor:getComputedStyle(document.documentElement).getPropertyValue('--site-orange').trim(),fillOpacity:1}).addTo(map);
     else marker.setLatLng([lat,lon]);
   }
 

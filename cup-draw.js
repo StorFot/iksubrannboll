@@ -208,7 +208,7 @@
       for (let n=0; n<48; n++) {
         const flake = document.createElement('i');
         flake.style.left = Math.random()*100+'%';
-        flake.style.background = ['#ffcc42','#fff','#fd7337','#72e9c4'][n%4];
+        flake.style.background = ['#ffcc42','#fff','var(--site-orange)','#72e9c4'][n%4];
         stage.append(flake);
         const fall = flake.animate([
           {transform:'translateY(0) rotate(0deg)'},

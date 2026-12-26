@@ -6,7 +6,7 @@
   --site-orange: #ff581c;
   --orange-tint: color-mix(in srgb, var(--site-orange) 12%, white);
   --orange-light: color-mix(in srgb, var(--site-orange) 55%, white);
-  --action: color-mix(in srgb, var(--site-orange) 73%, black);
+  --action: var(--site-orange);
   --green: var(--action);
   --orange: var(--site-orange);
   --surface: #fff;
@@ -44,9 +44,10 @@
 body .btn:not(.light), body .lottery .btn:not(.light) {
   background: var(--action);
   color: white;
+  text-shadow: 0 1px 2px #4c120b;
   border-radius: 999px;
 }
-body .btn:not(.light):hover:not(:disabled) { filter: brightness(.9); }
+body .btn:not(.light):hover:not(:disabled) { filter: none; box-shadow: inset 0 0 0 2px #15151540; }
 body .btn.light { border-radius: 999px; }
 body :is(button,input,select,textarea,a,summary):focus-visible {
   outline: 2px solid var(--action);

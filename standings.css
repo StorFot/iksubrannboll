@@ -13,13 +13,13 @@
 :is(#table,#matches,#draw) .standings-group{padding:0;margin:0;overflow:hidden;border-color:var(--stand-line)}
 .standings-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#f4f3f1;border-bottom:1px solid var(--stand-line)}
 .standings-group-head h3{margin:0;font-size:16px}
-.standings-group-head span,.bracket-status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--orange-tint);color:#8b3009}
+.standings-group-head span,.bracket-status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--orange-tint);color:var(--site-orange)}
 :is(#table,#matches,#draw) .cup-data-table :is(th,td){font-variant-numeric:tabular-nums}
 :is(#table,#matches,#draw) .cup-data-table td:nth-child(2){min-width:105px;white-space:normal;overflow-wrap:anywhere;font-weight:650}
 :is(#table,#matches,#draw) .cup-data-table tr:nth-child(even){background:var(--row-stripe)}
 :is(#table,#matches,#draw) .rank{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#eeecea;color:#424044}
-:is(#table,#matches,#draw) .qualifying .rank{background:var(--orange-tint);color:#8d2b00}
-:is(#table,#matches,#draw) .points{color:#892b04;font-size:15px}
+:is(#table,#matches,#draw) .qualifying .rank{background:var(--orange-tint);color:var(--site-orange)}
+:is(#table,#matches,#draw) .points{color:var(--site-orange);font-size:15px}
 :is(#table,#matches,#draw) .cup-data-round h3{display:inline-block;background:var(--stand-ink);color:white;border-radius:999px;padding:6px 12px;margin:0}
 :is(#table,#matches,#draw) .cup-data-game{background:#f8f7f6;border:1px solid var(--stand-line);border-left:3px solid var(--stand-accent);padding:10px}
 :is(#table,#matches,#draw) .bracket-status.confirmed{background:#e2eee3;color:#255831}

@@ -56,7 +56,7 @@
 .nav button[data-page=myTeam] .label{white-space:nowrap}
 }
 .affiliation{padding:clamp(18px,3vw,30px);margin:20px 0;background:#fff5e9;border:1px solid #f3d9bd;border-left:5px solid var(--site-orange);border-radius:18px;overflow-wrap:anywhere}
-.affiliation .eyebrow{color:#914112}
+.affiliation .eyebrow{color:var(--site-orange)}
 .affiliation h2{font:700 clamp(25px,3vw,38px)/1.15 'Space Grotesk',sans-serif;letter-spacing:-.03em;margin:8px 0}
 #affiliationInfo{white-space:pre-line;line-height:1.55;margin:6px 0 16px}
 #affiliationActions{display:flex;flex-wrap:wrap;gap:8px}
