@@ -85,8 +85,8 @@
 .mt-shortcuts button>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--tint);font-size:20px}
 #myTeam .mt :focus-visible{outline:2px solid var(--deep);outline-offset:3px}
 #myTeam .mt-card{box-shadow:0 6px 18px #28202d08;scroll-margin-top:16px}
-#myTeam :is(#mt-cups,#mt-players) .mt-row{background:#faf9f8;border:0;border-radius:13px;padding:10px;margin:9px 0}
-#myTeam :is(#mt-cups,#mt-players) .mt-row:nth-child(even){background:var(--tint)}
+#myTeam :is(#mt-cups,#mt-players) .mt-row{background:var(--row-stripe);border:0;border-radius:13px;padding:10px;margin:9px 0}
+#myTeam :is(#mt-cups,#mt-players) .mt-row:nth-child(even){background:var(--row-stripe)}
 #myTeam .mt .btn{border-radius:999px;font-family:'DM Sans',system-ui,sans-serif}
 @media(max-width:600px){
   #myTeam .mt-media{margin:0 12px 12px}

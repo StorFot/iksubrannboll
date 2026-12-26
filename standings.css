@@ -16,7 +16,7 @@
 .standings-group-head span,.bracket-status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--orange-tint);color:#8b3009}
 :is(#table,#matches,#draw) .cup-data-table :is(th,td){font-variant-numeric:tabular-nums}
 :is(#table,#matches,#draw) .cup-data-table td:nth-child(2){min-width:105px;white-space:normal;overflow-wrap:anywhere;font-weight:650}
-:is(#table,#matches,#draw) .cup-data-table tr:nth-child(even){background:#faf9f8}
+:is(#table,#matches,#draw) .cup-data-table tr:nth-child(even){background:var(--row-stripe)}
 :is(#table,#matches,#draw) .rank{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#eeecea;color:#424044}
 :is(#table,#matches,#draw) .qualifying .rank{background:var(--orange-tint);color:#8d2b00}
 :is(#table,#matches,#draw) .points{color:#892b04;font-size:15px}
@@ -39,19 +39,19 @@
 #matches .cup-data-score{color:var(--stand-ink);background:#f4f3f1;border-radius:8px;padding:4px 10px}
 #matches .cup-data-row{overflow-wrap:anywhere}
 #matches #cupMatchList [data-match-row]{padding-inline:12px}
-#matches #cupMatchList [data-match-row]:nth-child(even of [data-match-row]){background:#faf9f8}
+#matches #cupMatchList [data-match-row]:nth-child(even of [data-match-row]){background:var(--row-stripe)}
 #cups .cup-registration-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
 #cups .cup-registration-list>:not(.cup-data-row){grid-column:1 / -1}
 #cups .cup-registration-list .cup-data-row{min-width:0;padding:12px 0;overflow-wrap:anywhere;flex-wrap:wrap}
 #cups .cup-registration-list .cup-data-row:nth-child(4n+3 of .cup-data-row),
-#cups .cup-registration-list .cup-data-row:nth-child(4n+4 of .cup-data-row){background:#faf9f8}
+#cups .cup-registration-list .cup-data-row:nth-child(4n+4 of .cup-data-row){background:var(--row-stripe)}
 @media(min-width:1000px){
   #cups .cup-registration-list{grid-template-columns:repeat(4,minmax(0,1fr))}
   #cups .cup-registration-list .cup-data-row:nth-child(n of .cup-data-row){background:transparent}
   #cups .cup-registration-list .cup-data-row:nth-child(8n+5 of .cup-data-row),
   #cups .cup-registration-list .cup-data-row:nth-child(8n+6 of .cup-data-row),
   #cups .cup-registration-list .cup-data-row:nth-child(8n+7 of .cup-data-row),
-  #cups .cup-registration-list .cup-data-row:nth-child(8n+8 of .cup-data-row){background:#faf9f8}
+  #cups .cup-registration-list .cup-data-row:nth-child(8n+8 of .cup-data-row){background:var(--row-stripe)}
 }
 
 #cups .cup-choice{display:flex;flex-direction:column;border-color:var(--stand-line)}

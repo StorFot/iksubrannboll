@@ -52,9 +52,45 @@ body :is(button,input,select,textarea,a,summary):focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 3px;
 }
-body :is(.page,.auth-box,.modal) :is(.card,.stat,.article,.cup-data-panel,.cup-data-card,.cup-data-kpi) {
+/* Shared surfaces for public pages, team pages, and organizer tools. */
+.page {
+  --panel-padding: clamp(16px, 2.4vw, 26px);
+  --row-stripe: #f0f0f0;
+}
+body .page :is(.card,.stat,.article,.cup-data-panel,.cup-data-card,.cup-data-kpi,
+  .cup-create-form,.mt-card,.directory-card,.directory-empty,.winner-card,.player-card) {
   border-radius: var(--card-radius);
   box-shadow: none;
+  border-color: var(--line);
+}
+body .page .cup-choice.is-selected { border-color: var(--site-orange); }
+body .page :is(.cup-data-head,.directory-header,.profile-head,.mt-head) {
+  background: var(--surface);
+  border-radius: var(--card-radius);
+  padding: var(--panel-padding);
+}
+body .page :is(.cup-data-panel,.mt-card,.directory-empty) { overflow-wrap: anywhere; }
+body .page .standings-group-head { border-radius: var(--card-radius) var(--card-radius) 0 0; }
+
+body .page :is(.cup-data-row,.mt-row,.approval-item,.perm-row,.roster-team,.team-move-row,.news-item)
+  :where(button,select) { max-width: 100%; }
+body .page :is(.cup-data-row,.mt-row,.approval-item,.perm-row,.roster-team,.team-move-row,.news-item) {
+  padding-inline: 12px;
+}
+body .page :is(
+  .cup-data-row:nth-child(even of .cup-data-row):not(.cup-registration-list > *),
+  .approval-item:nth-child(even of .approval-item),
+  .perm-row:nth-child(even of .perm-row),
+  .roster-team:nth-child(even of .roster-team),
+  .team-move-row:nth-child(even of .team-move-row),
+  .news-item:nth-child(even of .news-item),
+  .mt-row:nth-child(even of .mt-row),
+  .directory-card:nth-child(even of .directory-card),
+  .draw-group li:nth-child(even of li),
+  :is(.table,.cup-data-table) tbody > tr:nth-child(even)
+) { background: var(--row-stripe); }
+.schedule-planner .planner-table tbody > tr:nth-child(even):not(.planner-conflict) {
+  background: #f0f0f0;
 }
 body :is(.page,.auth-box,.modal) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea) {
   max-width: 100%;
