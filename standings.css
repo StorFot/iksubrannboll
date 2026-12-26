@@ -27,9 +27,12 @@
 :is(#table,#matches,#draw,#cups) .btn.light{background:white;color:#8f2f03;border:1px solid #b74916}
 :is(#table,#matches,#draw,#cups) :focus-visible{outline:2px solid #a63500;outline-offset:3px}
 :is(#draw,#cups) .standings-banner{margin-bottom:20px}
-:is(#draw .draw-group,#cups .cup-choice){padding:0;overflow:hidden}
-:is(#draw .draw-group,#cups .cup-choice) h3{margin:0;border:0;padding:0}
-#draw .draw-group ul{padding:0 16px}
+:is(#draw,#cups) :is(.draw-group,.cup-choice){padding:0;overflow:hidden}
+:is(#draw,#cups) :is(.draw-group,.cup-choice) h3{margin:0;border:0;padding:0}
+:is(#draw,#cups) .draw-group ul{padding:0 16px;margin:0;list-style:none;overflow-wrap:anywhere}
+:is(#draw,#cups) .draw-group li{padding:12px 0;border-top:1px solid var(--line)}
+#cups .draw-group{margin-top:16px}
+#cups .draw-group .btn{align-self:flex-start}
 #draw>.btn{margin-top:16px}
 #matches .cup-data-nav button{border-radius:999px;color:#434043;padding:8px 16px}
 #matches .cup-data-nav button.active{background:var(--stand-ink);color:#fff;border-color:var(--stand-ink)}
@@ -37,9 +40,9 @@
 #matches .cup-data-row{overflow-wrap:anywhere}
 #matches #cupMatchList [data-match-row]{padding-inline:12px}
 #matches #cupMatchList [data-match-row]:nth-child(even of [data-match-row]){background:#faf9f8}
-#cups .cup-registration-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cups .cup-registration-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
 #cups .cup-registration-list>:not(.cup-data-row){grid-column:1 / -1}
-#cups .cup-registration-list .cup-data-row{min-width:0;padding:10px 12px;border:1px solid #eee8e2;border-radius:10px;overflow-wrap:anywhere;flex-wrap:wrap}
+#cups .cup-registration-list .cup-data-row{min-width:0;padding:12px 0;overflow-wrap:anywhere;flex-wrap:wrap}
 #cups .cup-registration-list .cup-data-row:nth-child(4n+3 of .cup-data-row),
 #cups .cup-registration-list .cup-data-row:nth-child(4n+4 of .cup-data-row){background:#faf9f8}
 @media(min-width:1000px){
@@ -54,7 +57,7 @@
 #cups .cup-choice{display:flex;flex-direction:column;border-color:var(--stand-line)}
 #cups .cup-choice.is-selected{border-color:var(--stand-accent)}
 #cups .cup-choice-body{display:flex;flex:1;flex-direction:column;gap:8px;padding:12px 15px}
-#cups .cup-choice .standings-group-head{flex-wrap:wrap}
+#cups .standings-group-head{flex-wrap:wrap}
 #cups .cup-choice h3,#cups .cup-choice p{margin:0}
 #cups .cup-choice-grid .cup-data-actions{margin-top:auto;padding-top:4px}
 #cups .cup-choice .eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
