@@ -1,6 +1,6 @@
-:is(#table,#matches,#draw){--stand-accent:#e64d08;--stand-ink:#28282b;--stand-line:#e8e7e5}
+:is(#table,#matches,#draw,#cups){--stand-accent:#e64d08;--stand-ink:#28282b;--stand-line:#e8e7e5}
 :is(#table,#matches,#draw) .cup-data-cup-select select{background:#fff;border:1px solid #ccc9c5;border-radius:999px;padding:8px 14px;color:var(--stand-ink)}
-:is(#table,#matches,#draw) .standings-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;background:var(--stand-ink);color:#fff;border-radius:18px;padding:clamp(20px,4vw,36px);border-left:6px solid #ff601c}
+:is(#table,#matches,#draw,#cups) .standings-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;background:var(--stand-ink);color:#fff;border-radius:18px;padding:clamp(20px,4vw,36px);border-left:6px solid #ff601c}
 .standings-banner h2{margin:0;font:700 clamp(24px,4vw,40px) 'Space Grotesk',sans-serif}
 .standings-banner p,.standings-banner dt{margin:0;color:#e3ddd8;font-size:12px}
 .standings-banner dl{display:flex;gap:12px;flex-wrap:wrap;margin:0}
@@ -23,9 +23,9 @@
 :is(#table,#matches,#draw) .cup-data-round h3{display:inline-block;background:var(--stand-ink);color:white;border-radius:999px;padding:6px 12px;margin:0}
 :is(#table,#matches,#draw) .cup-data-game{background:#f8f7f6;border:1px solid var(--stand-line);border-left:3px solid var(--stand-accent);padding:10px}
 :is(#table,#matches,#draw) .bracket-status.confirmed{background:#e2eee3;color:#255831}
-:is(#table,#matches,#draw) .btn{border-radius:999px;background:#a63500;color:white}
-:is(#table,#matches,#draw) .btn.light{background:white;color:#8f2f03;border:1px solid #b74916}
-:is(#table,#matches,#draw) :focus-visible{outline:2px solid #a63500;outline-offset:3px}
+:is(#table,#matches,#draw,#cups) .btn{border-radius:999px;background:#a63500;color:white}
+:is(#table,#matches,#draw,#cups) .btn.light{background:white;color:#8f2f03;border:1px solid #b74916}
+:is(#table,#matches,#draw,#cups) :focus-visible{outline:2px solid #a63500;outline-offset:3px}
 #draw .standings-banner{margin-bottom:20px}
 #draw .draw-group{padding:0;overflow:hidden}
 #draw .draw-group h3{margin:0;border:0;padding:0}
@@ -50,3 +50,11 @@
   #cups .cup-registration-list .cup-data-row:nth-child(8n+7 of .cup-data-row),
   #cups .cup-registration-list .cup-data-row:nth-child(8n+8 of .cup-data-row){background:#faf9f8}
 }
+
+#cups .standings-banner{margin-bottom:20px}
+#cups .cup-choice{display:flex;flex-direction:column;gap:8px;border-color:var(--stand-line)}
+#cups .cup-choice.is-selected{border-color:var(--stand-accent);box-shadow:inset 4px 0 var(--stand-accent)}
+#cups .cup-choice h3,#cups .cup-choice p{margin:0}
+#cups .cup-choice-grid .cup-data-actions{margin-top:auto;padding-top:4px}
+#cups .cup-choice .eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#cups .cup-choice .cup-data-pill{letter-spacing:normal;text-transform:none}
