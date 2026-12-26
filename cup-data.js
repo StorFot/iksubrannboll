@@ -152,27 +152,42 @@
     const root=document.getElementById('home'); if(!root) return;
     const cup=activeCup();
     const activeTeams=state.registrations.filter(r=>['pending','approved'].includes(r.status)).length;
-    const matchesPlayed=state.matches.filter(m=>m.result_status==='confirmed').length;
-    const next=state.matches.find(m=>m.result_status==='pending'&&m.home_team_id&&m.away_team_id);
+    const results = state.matches.filter(match => match.result_status === 'confirmed');
+    const upcoming = state.matches
+      .filter(match => match.result_status === 'pending' && match.home_team_id && match.away_team_id &&
+        Date.parse(match.scheduled_at) >= Date.now())
+      .sort((a,b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at))
+      .slice(0,3);
+    const latest = results.sort((a,b) =>
+      (Date.parse(b.updated_at || b.scheduled_at) || 0) - (Date.parse(a.updated_at || a.scheduled_at) || 0))
+      .slice(0,3);
     const capacity = cup?.max_teams || 25;
+    const completion = state.matches.length ? Math.round(results.length / state.matches.length * 100) : 0;
     root.innerHTML = `<div class="eyebrow">IKSU Brännboll · ${cup?.year || new Date().getFullYear()}</div>
       <h1 class="heading">Översikt</h1>
       ${cup ? `<div class="home-dashboard">
-        <div class="hero"><div><small>${esc(statusText(cup.status))}</small><h2>${esc(cup.name)}</h2></div>
-          <div class="hero-date"><b>${cup.year}</b></div></div>
+        <div class="hero"><div class="home-hero-copy">
+          <small>${esc(statusText(cup.status))}</small><h2>${esc(cup.name)}</h2>
+          ${cup.event_start_local || cup.venue_name ? `<p>${[cup.event_start_local?.replace('T',' ').slice(0,16), cup.venue_name].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
+          <div class="cup-data-actions">
+            ${cup.status === 'registration_open' ? '<button class="btn" data-route="cups">Öppna anmälan</button>' : ''}
+            <button class="btn light" data-route="draw">Visa grupper</button>
+          </div></div>
+          <div class="home-ring" style="--completion:${completion}%" aria-hidden="true">
+            <div><b>${results.length}/${state.matches.length}</b><span>matchresultat</span></div>
+          </div></div>
         <div class="cup-data-kpis">
           <div class="cup-data-kpi home-capacity"><b>${activeTeams} / ${capacity}</b><span>Anmälda lag</span>
             <progress aria-label="Anmälda lag av max antal lag" value="${activeTeams}" max="${capacity}"></progress></div>
-          <div class="cup-data-kpi"><b>${state.matches.length}</b><span>Matcher</span></div>
-          <div class="cup-data-kpi"><b>${matchesPlayed}</b><span>Bekräftade resultat</span></div>
-          <div class="cup-data-kpi"><b>${next ? dateLabel(next.scheduled_at) : '—'}</b><span>Nästa match</span></div>
         </div>
-        <div class="cup-data-panel"><h2>Nästa match</h2>
-          ${next ? matchHtml(next) : '<p class="cup-data-muted">Inga kommande matcher finns för cupen ännu.</p>'}
-          <div class="cup-data-actions"><button class="btn" data-route="cups">Öppna cupanmälan</button>
-            <button class="btn light" data-route="matches">Visa matcher</button>
-            <button class="btn light" data-route="table">Tabell &amp; slutspel</button></div>
-        </div>
+        <section class="cup-data-panel home-fixtures"><h2>Kommande matcher</h2>
+          ${upcoming.length ? upcoming.map(match => matchHtml(match)).join('') : '<p class="cup-data-muted">Inga kommande matcher har en starttid ännu.</p>'}
+          <div class="cup-data-actions"><button class="btn light" data-route="matches">Hela spelschemat</button></div>
+        </section>
+        <section class="cup-data-panel home-results"><h2>Senaste resultat</h2>
+          ${latest.length ? latest.map(match => matchHtml(match)).join('') : '<p class="cup-data-muted">Inga resultat har sparats ännu.</p>'}
+          <div class="cup-data-actions"><button class="btn light" data-route="table">Tabell &amp; slutspel</button></div>
+        </section>
       </div>` : empty('Inga cuper finns ännu.')}`;
   }
   function renderCups() {
