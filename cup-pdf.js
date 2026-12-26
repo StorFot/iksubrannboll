@@ -28,7 +28,9 @@
     const stamp = new Date().toLocaleString('sv-SE', {timeZone:'Europe/Stockholm',dateStyle:'short',timeStyle:'short'});
     const orange = '#FF581C';
     const ink = '#171717';
-    let y;
+    const gutter = 6;
+    const columnWidth = (content - gutter) / 2;
+    const bottom = height - margin;
     function header() {
       const logoWidth = 27;
       const titleWidth = content - logoWidth - 23;
@@ -44,37 +46,64 @@
       doc.addImage(logo,'PNG',width-margin-logoWidth-7,margin+(cardHeight-logoHeight)/2,logoWidth,logoHeight,'iksu-logo');
       doc.setFont('helvetica','normal').setFontSize(10).setTextColor('#dddddd');
       doc.text(`Säsong ${cup.year} · Skapad ${stamp}`,margin+7,margin+cardHeight-8);
-      y = margin + cardHeight + 10;
+      return margin + cardHeight + 10;
     }
-    function heading(name) {
-      doc.setFont('helvetica','bold').setFontSize(12).setTextColor(ink);
-      const lines = doc.splitTextToSize(name,content-10);
-      const headingHeight = lines.length * 5 + 6;
-      doc.setFillColor(orange).roundedRect(margin,y,content,headingHeight,3,3,'F');
-      doc.text(lines,margin+5,y+7);
-      y += headingHeight + 2;
+    function headingLines(name) {
+      doc.setFont('helvetica','bold').setFontSize(12);
+      return doc.splitTextToSize(name,columnWidth-10);
     }
-    header();
-    for (const {name, rows} of sections) {
-      if (y + 22 > height - margin) { doc.addPage(); header(); }
-      heading(name);
-      for (const [index,row] of rows.entries()) {
-        doc.setFont('helvetica','normal').setFontSize(11);
-        const lines = doc.splitTextToSize(row,content-8);
-        const rowHeight = Math.max(9,lines.length*5+4);
-        if (y + rowHeight > height - margin) {
-          doc.addPage();
-          header();
-          heading(name + ' (forts.)');
+    function headingHeight(lines) { return lines.length * 5 + 6; }
+    function rowLayout(row) {
+      doc.setFont('helvetica','normal').setFontSize(11);
+      const lines = doc.splitTextToSize(row,columnWidth-8);
+      return {lines, height: Math.max(9,lines.length*5+4)};
+    }
+    function nextPage() {
+      doc.addPage();
+      return header();
+    }
+
+    const top = header();
+    let y = top;
+    for (let i=0; i<sections.length; i+=2) {
+      const pair = sections.slice(i,i+2).map(({name,rows}) => ({
+        name, rows: rows.map(rowLayout), heading: headingLines(name), index: 0
+      }));
+      const pairHeight = Math.max(...pair.map(column =>
+        headingHeight(column.heading) + 2 + column.rows.reduce((sum,row) => sum + row.height + 1,0)));
+      const minimumHeight = Math.max(...pair.map(column =>
+        headingHeight(column.heading) + 2 + (column.rows[0]?.height || 0)));
+      const required = pairHeight <= bottom-top ? pairHeight : minimumHeight;
+      if (y + required > bottom) y = nextPage();
+
+      do {
+        let end = y;
+        for (const [position,column] of pair.entries()) {
+          if (column.index >= column.rows.length) continue;
+          const x = margin + position * (columnWidth + gutter);
+          const lines = column.index ? headingLines(column.name + ' (forts.)') : column.heading;
+          const size = headingHeight(lines);
+          let cursor = y + size + 2;
+          doc.setFillColor(orange).roundedRect(x,y,columnWidth,size,3,3,'F');
+          doc.setFont('helvetica','bold').setFontSize(12).setTextColor(ink);
+          doc.text(lines,x+5,y+7);
           doc.setFont('helvetica','normal').setFontSize(11);
+          while (column.index < column.rows.length) {
+            const row = column.rows[column.index];
+            if (cursor + row.height > bottom) {
+              if (y === top && cursor === y + size + 2) throw Error('En PDF-rad är för lång för att rymmas på en sida.');
+              break;
+            }
+            doc.setFillColor(column.index % 2 ? '#e7e7ec' : '#ffffff');
+            doc.roundedRect(x,cursor,columnWidth,row.height,2,2,'F');
+            doc.text(row.lines,x+4,cursor+6);
+            cursor += row.height + 1;
+            column.index++;
+          }
+          end = Math.max(end,cursor);
         }
-        doc.setFillColor(index % 2 ? '#e7e7ec' : '#ffffff');
-        doc.roundedRect(margin,y,content,rowHeight,2,2,'F');
-        doc.setTextColor('#171717');
-        doc.text(lines,margin+4,y+6);
-        y += rowHeight + 1;
-      }
-      y += 7;
+        y = pair.some(column => column.index < column.rows.length) ? nextPage() : end + 7;
+      } while (pair.some(column => column.index < column.rows.length));
     }
     const pages = doc.getNumberOfPages();
     for (let page=1; page<=pages; page++) {
