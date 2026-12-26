@@ -58,3 +58,16 @@
 #cups .cup-choice-grid .cup-data-actions{margin-top:auto;padding-top:4px}
 #cups .cup-choice .eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #cups .cup-choice .cup-data-pill{letter-spacing:normal;text-transform:none}
+
+#cups .standings-banner{
+  background:radial-gradient(ellipse at 92% 120%,#eb621f66,transparent 58%),
+    linear-gradient(117deg,#a12c06,#b83a08);
+  border-left-color:#ff9a5c;
+}
+#cups .standings-banner :is(p,dt){color:#fff3e9}
+#cups .cup-choice.is-selected{background:#fff5eb;border-color:#e57745}
+#cups .cup-choice h3,#cups .cup-registration-list>h2{color:#8e2c08}
+#cups .btn{background:#b93708;color:#fff}
+#cups .btn.light{background:#fff2e8;color:#8e2c08;border-color:#db8c64}
+#cups .btn:hover{filter:brightness(.93)}
+#cups .cup-data-kpi b,#cups .cup-location a{color:#992e08}
