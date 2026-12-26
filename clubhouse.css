@@ -101,7 +101,7 @@ body .page .directory-hero { background: var(--rail); }
   color: white;
   text-shadow: none;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1320px) {
   .home-dashboard {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     grid-template-areas: "shortcuts shortcuts" "cup fixtures" "cup results";
@@ -116,81 +116,50 @@ body .page .directory-hero { background: var(--rail); }
   .home-dashboard > :is(.hero,.home-fixtures,.home-results) { grid-column: 1; }
   .home-shortcuts button { padding: 9px; font-size: 13px; }
 }
-@media (min-width: 901px) {
-  .shell { width: min(100%, 1580px); margin: 0 auto; }
-  #sidebar {
-    z-index: 20;
-    position: relative;
-    width: calc(100% - 32px);
-    margin: 16px 16px 0;
-    height: auto;
-    overflow: visible;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px clamp(14px, 2.2vw, 34px);
-    border-radius: 26px;
-    border-bottom: 0;
-    background: white;
-  }
-  #sidebar .brand { padding: 0; }
-  #sidebar .brand img { height: 45px; border-radius: 999px; padding: 5px 12px; }
-  #sidebar .nav {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 4px;
-    border-radius: 999px;
-    background: #fff;
-  }
-  #sidebar .nav > details { position: relative; }
-  #sidebar :is(summary,.nav > button) {
-    background: transparent;
-    color: #242a34;
-    border-radius: 999px;
-    padding: 4px 11px 4px 5px;
-    gap: 5px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  #sidebar :is(summary,.nav > button):hover { background: #eef0f4; }
-  #sidebar summary::after { margin-right: 0; }
-  #sidebar .tile { width: 30px; height: 30px; border-radius: 50%; background: #edf0f5; color: #343c4a; }
-  #sidebar .tile svg { width: 16px; height: 16px; }
-  #sidebar :is(.nav > .active,details:has(.active) summary) { background: #141414; color: white; }
-  #sidebar .subnav {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    min-width: 216px;
-    margin: 0;
-    padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 17px;
-    background: white;
-    box-shadow: 0 12px 26px #0002;
-    max-height: 70vh;
-    overflow: auto;
-  }
-  #sidebar :is(.nav > .active,details:has(.active) summary) .tile { background: #303030; color: white; }
-  #sidebar .subnav .active::before { display: none; }
-  #sidebar .sidebottom { margin: 0; padding: 0; border: 0; }
-  #sidebar .sidebottom > .details, #sidebar .person .details { display: none; }
-  #sidebar .avatar { border-radius: 50%; }
+#sidebar {
+  background: white;
+  color: #141414;
 }
-@media (max-width: 900px) {
-  #sidebar { background: white; }
-  .shell .main .top { background: white; }
+#sidebar :is(summary,.nav > button) {
+  color: #141414;
+  gap: 10px;
 }
-
+#sidebar :is(summary,.nav > button):hover { background: #ededf0; }
+#sidebar .tile {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  background: #ededf0;
+  color: #171717;
+}
+#sidebar :is(.nav > .active,details:has(.active) summary) {
+  background: #141414;
+  color: white;
+}
+#sidebar :is(.active,details:has(.active) summary) .tile {
+  background: var(--site-orange);
+  color: white;
+  box-shadow: none;
+}
 #sidebar .subnav button { color: #242424; }
 #sidebar .subnav button:is(:hover,.active) { background: #f0f0f2; color: #141414; }
-#sidebar .avatar { background: #171717; color: white; }
+#sidebar .person { color: #141414; }
+#sidebar .avatar { background: #171717; color: white; border-radius: 50%; }
+#closeMenu { color: #141414; }
+
+@media (min-width: 901px) {
+  .shell { flex-direction: row; width: min(100%, 1580px); margin-inline: auto; }
+  #sidebar {
+    width: 232px;
+    height: calc(100dvh - 32px);
+    top: 16px;
+    margin: 16px 0 16px 16px;
+    border-radius: 26px;
+  }
+  #sidebar .brand img { height: 61px; }
+  .shell .main { padding-inline: clamp(20px, 3vw, 42px); }
+  .shell .main .top { margin-inline: 0; padding-inline: 0; }
+}
 @media (max-width: 900px) {
-  #sidebar :is(summary,.nav > button) { color: #141414; }
-  #sidebar :is(summary,.nav > button):hover { background: #ededf0; }
-  #sidebar .tile { background: #ededf0; color: #171717; }
-  #closeMenu { color: #141414; }
+  .shell .main .top { background: white; }
 }

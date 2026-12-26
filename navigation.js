@@ -28,7 +28,7 @@
     });
     const category = selected?.closest('details');
     menu.querySelectorAll('details').forEach(group => {
-      group.open = mobile.matches && group === category;
+      group.open = group === category;
     });
     document.getElementById('category').textContent = category?.querySelector('summary').textContent || '';
     if (!shade.hidden) drawer(false);
@@ -37,21 +37,7 @@
   shade.onclick = closeButton.onclick = () => drawer(false);
   document.getElementById('changePasswordBtn').addEventListener('click', () => drawer(false));
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    if (!shade.hidden) drawer(false);
-    else if (!mobile.matches) {
-      const open = menu.querySelector('details[open]');
-      if (open) {
-        open.open = false;
-        open.querySelector('summary').focus();
-      }
-    }
-  });
-  document.addEventListener('click', event => {
-    if (!mobile.matches && !menu.contains(event.target)) {
-      const open = menu.querySelector('details[open]');
-      if (open) open.open = false;
-    }
+    if (event.key === 'Escape' && !shade.hidden) drawer(false);
   });
   mobile.addEventListener('change', () => drawer(false));
   drawer(false);
