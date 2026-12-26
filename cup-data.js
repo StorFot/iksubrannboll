@@ -119,7 +119,7 @@
   function playoffRound(match) {
     return match.round_name || `Runda ${match.playoff_round}`;
   }
-  function exportCupPdf(kind, publish) {
+  async function exportCupPdf(kind, publish) {
     const cup = activeCup();
     if (!isAdmin() || !cup || loadedCupId !== cup.id) return;
     const label = kind === 'groups' ? 'Gruppindelning' : 'Slutspelsträd';
@@ -140,7 +140,9 @@
       }
     }
     if (!sections.length) return;
-    const pdf = window.createCupPdf({cup,label,sections});
+    const user = state.userId;
+    const pdf = await window.createCupPdf({cup,label,sections});
+    if (!isAdmin() || state.userId !== user || loadedCupId !== cup.id) return;
     if (publish) {
       window.openConnectedNewsEditor({
         title: `${label} – ${cup.name}`,
@@ -514,8 +516,10 @@
     const button=event.target.closest('[data-action]');if(!button)return;
     const action=button.dataset.action;
     if (action === 'download-cup-pdf' || action === 'publish-cup-pdf') {
-      try { exportCupPdf(button.dataset.kind, action === 'publish-cup-pdf'); }
+      button.disabled = true;
+      try { await exportCupPdf(button.dataset.kind, action === 'publish-cup-pdf'); }
       catch (error) { msg(error.message, 'error'); }
+      finally { button.disabled = false; }
       return;
     }
     if(action==='choose-cup'){state.cupId=button.dataset.cup;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();renderAll();if(button.dataset.destination)route(button.dataset.destination);return;}
