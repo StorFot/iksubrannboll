@@ -178,3 +178,26 @@ body .page .directory-hero { background: var(--rail); }
 @media (max-width: 900px) {
   .shell .main .top { background: white; }
 }
+
+@media (max-width: 900px) {
+  html { -webkit-text-size-adjust: 100%; }
+  .shell .main { max-width: 100%; }
+  .page { min-width: 0; overflow-wrap: anywhere; }
+  .page :is(.columns,.news-full) { grid-template-columns: minmax(0, 1fr); }
+  .page :is(.columns,.news-full,.profile-info-grid,.admin-teams,.team-data) > * { min-width: 0; }
+  .page :is(.toolbar,.cardhead,.approval-item,.team-move-row) { flex-wrap: wrap; }
+  .page :is(.btn,.select,.cup-data-match-editor input) { max-width: 100%; }
+  .page .btn { white-space: normal; }
+  .page :is(.admin-bracket-scroll,.cup-data-bracket,.cup-data-table-wrap) { max-width: 100%; }
+  body :is(.page,.auth-box,.modal,dialog) :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+    font-size: 16px;
+    min-width: 0;
+  }
+}
+@media (max-width: 600px) {
+  .page :is(.profile-info-grid,.player-grid,.team-data,.approval-item,.perm-row) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modalback { padding: 12px; }
+  .modal { max-height: 92dvh; overflow-y: auto; }
+}
