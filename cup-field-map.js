@@ -1,7 +1,7 @@
 const cupFieldMap = (() => {
   const areas = {
-    island: {label:'Berghem', name:'Berghem · vid dammen med ön', image:'maps/Karta_Berghem.jpg', width:919, height:1024},
-    meadow: {label:'Finalplan', name:'Finalplan · vid stora ängen', image:'maps/Karta_Finalplan.jpg', width:919, height:1024}
+    island: {label:'Berghem', name:'Berghem · vid dammen med ön', image:'maps/Karta_Berghem.jpg?v=high-res-1', width:1838, height:2048},
+    meadow: {label:'Finalplan', name:'Finalplan · vid stora ängen', image:'maps/Karta_Finalplan.jpg?v=high-res-1', width:1838, height:2048}
   };
   const names = ['island','meadow'];
   function element(tag, label, className) {
