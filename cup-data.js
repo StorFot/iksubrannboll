@@ -491,15 +491,9 @@
     const groupBoard=groupOptions.map(letter=>{const group='Grupp '+letter;const members=approved.filter(r=>r.group_name===group);return `<section class="cup-data-group-drop" data-group-drop="${group}"><h3>${group}<small>${members.length} lag</small></h3>${members.length?members.map(r=>`<div class="cup-data-group-team" draggable="true" data-draggable-registration="${esc(r.id)}"><span aria-hidden="true">⠿</span><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong></div>`).join(''):'<p class="cup-data-muted">Släpp lag här</p>'}</section>`}).join('');
     root.innerHTML=`${cupHeader('Arrangörsadmin','Administrera vald cup. Ändringar sparas direkt i Supabase och loggas.')}
       ${testTeamTools(cup)}
-      <div class="cup-data-panel"><h2>Kontakt för vald cup</h2>
-      <form class="cup-data-form" data-form="cup-contact" data-cup="${esc(cup.id)}">
-      <label>E-postadress<input type="email" name="contact" maxlength="254" value="${esc(cup.contact_email || '')}"></label>
-      <button class="btn light">Spara kontakt</button><span role="status"></span></form></div>
+      <div class="cup-data-panel"><h2>Cupuppgifter</h2>
+      <button class="btn" type="button" data-action="edit-cup">Redigera cup</button></div>
       <div class="cup-data-panel"><h2>Planera matchtider</h2>
-      <form class="cup-data-form" data-form="cup-fields" data-cup="${esc(cup.id)}">
-        <label>Antal spelplaner<input type="number" name="fields" min="1" max="20" value="${cup.planned_fields ?? 1}" required></label>
-        <button class="btn light">Spara antal planer</button></form>
-      <button class="btn light" type="button" data-action="edit-field-map">Placera planer på kartan</button>
       <p>Förhandsgranska tider och planer för gruppspelet. Förvalet är 2 × 12 minuter och 30 minuter mellan matchstarter.</p>
       ${state.matches.some(m => m.phase === 'group' && m.result_status === 'pending' && m.home_team_id && m.away_team_id)
         ? '<button class="btn" data-action="plan-schedule">Planera matchtider</button>'
@@ -609,43 +603,6 @@
     else msg(generated ? 'Resultatet sparades och cupens slutspelsträd skapades.' : 'Resultatet sparades.','success');
   }
 
-  function editFieldMap(cup) {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'connected-editor field-map-dialog';
-    dialog.setAttribute('aria-labelledby','editFieldMapTitle');
-    dialog.innerHTML = `<header><h2 id="editFieldMapTitle">Placera spelplaner</h2>
-      <button type="button" class="btn light" data-close>Stäng</button></header>
-      <p>Du kan placera planer på både Berghem och Finalplan i samma cup.</p>
-      <div data-editor></div><p role="status"></p><button type="button" class="btn" data-save>Spara plankarta</button>`;
-    const editor = cupFieldMap.editor(dialog.querySelector('[data-editor]'),
-      () => cup.planned_fields ?? 1,cup.field_map);
-    const save = dialog.querySelector('[data-save]');
-    const close = dialog.querySelector('[data-close]');
-    const status = dialog.querySelector('[role=status]');
-    close.onclick = () => dialog.close();
-    dialog.onclose = () => { dialog.remove(); document.querySelector('[data-action="edit-field-map"]')?.focus(); };
-    dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
-    save.onclick = async () => {
-      if (!isAdmin() || state.cupId !== cup.id) return;
-      save.disabled = close.disabled = true;
-      status.textContent = 'Sparar plankartan…';
-      const fieldMap = editor.value();
-      try {
-        const {error} = await supabaseClient.from('cups').update({field_map:fieldMap}).eq('id',cup.id)
-          .abortSignal(AbortSignal.timeout(10000));
-        if (error) throw error;
-        cup.field_map = fieldMap;
-        renderAll();
-        dialog.close();
-        msg('Plankartan sparades.','success');
-      } catch {
-        status.textContent = 'Kunde inte spara plankartan. Försök igen.';
-      } finally { save.disabled = close.disabled = false; }
-    };
-    document.body.append(dialog);
-    dialog.showModal();
-  }
-
   function scoreDialog(matchId){
     const match=state.matches.find(x=>x.id===matchId);if(!match)return;
     const home=state.teams.get(match.home_team_id)?.name||'Hemmalag',away=state.teams.get(match.away_team_id)?.name||'Bortalag';
@@ -665,9 +622,16 @@
     const routeButton=event.target.closest('[data-route]');if(routeButton){route(routeButton.dataset.route);return;}
     const button=event.target.closest('[data-action]');if(!button)return;
     const action=button.dataset.action;
-    if (action === 'edit-field-map') {
+    if (action === 'edit-cup') {
       const cup = activeCup();
-      if (isAdmin() && cup && loadedCupId === cup.id) editFieldMap(cup);
+      if (isAdmin() && cup && loadedCupId === cup.id) {
+        const activeTeams = state.registrations.filter(row => ['pending','approved'].includes(row.status)).length;
+        window.openCupEditor(cup,activeTeams,saved => {
+          state.cups = state.cups.map(row => row.id === saved.id ? saved : row);
+          renderAll();
+          msg('Cupens uppgifter sparades.','success');
+        });
+      }
       return;
     }
     if (action === 'refresh-cup') { if (state.cups.length) await refresh(); else await loadCupData(); return; }
@@ -829,36 +793,6 @@
   document.addEventListener('submit',async event=>{
     const form=event.target.closest('[data-form]');if(!form)return;event.preventDefault();
     const data=new FormData(form);const type=form.dataset.form;
-    if(type==='cup-fields'){
-      const id = form.dataset.cup;
-      if (!isAdmin() || id !== state.cupId || loadedCupId !== id || !form.reportValidity()) return;
-      const fields = Number(data.get('fields'));
-      if (!Number.isInteger(fields) || fields < 1 || fields > 20) return;
-      await withBusy(form.querySelector('button'),async () => {
-        const {error} = await supabaseClient.from('cups').update({planned_fields:fields}).eq('id',id);
-        if (error) throw error;
-        await loadCupData();
-        msg('Antalet spelplaner sparades. Befintliga matchtider och planer ligger kvar tills de ändras.','success');
-      });
-      return;
-    }
-    if(type==='cup-contact'){
-      const id = form.dataset.cup;
-      if (!isAdmin() || id !== state.cupId || loadedCupId !== id) return;
-      const note = form.querySelector('[role=status]');
-      if (!form.reportValidity()) return;
-      await withBusy(form.querySelector('button'),async () => {
-        const {error} = await supabaseClient.from('cups')
-          .update({contact_email:String(data.get('contact')).trim() || null}).eq('id',id);
-        if (error) {
-          note.textContent = error.code === 'PGRST204' ? 'Kör audit-connections.sql i Supabase.' : error.message;
-          return;
-        }
-        await loadCupData();
-        msg('Kontaktadressen är sparad.','success');
-      });
-      return;
-    }
     if(type==='score'){
       const err=form.querySelector('.auth-error');const home=Number(data.get('home')),away=Number(data.get('away'));
       if(!Number.isInteger(home)||!Number.isInteger(away)||home<0||away<0){err.textContent='Ange två giltiga poängtal.';return;}if(home===away){err.textContent='Matchresultatet måste ha en vinnare. Ange olika poängtal.';return;}

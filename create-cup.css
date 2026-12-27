@@ -43,3 +43,5 @@
 @media(max-width:620px){.field-map-layout{grid-template-columns:minmax(0,1fr);gap:10px}.field-map-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}}
 .field-map-dialog{width:min(820px,94vw);box-sizing:border-box}
 .field-map-dialog .field-map-controls select{margin-top:0}
+.cup-edit-dialog .cup-create-check[hidden]{display:none}
+.cup-edit-dialog .cup-create-check input{display:inline;width:auto;margin-right:5px}
