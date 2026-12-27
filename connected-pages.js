@@ -122,58 +122,125 @@
   };
 
   const allowedAttachment = /^data:(image\/(png|jpeg|webp|gif)|application\/pdf);base64,[A-Za-z0-9+/]+=*$/;
-  function attachment(file) {
-    return new Promise((resolve,reject) => {
-      const reader = new FileReader();
-      reader.onload = () => allowedAttachment.test(reader.result)
-        ? resolve({name:file.name,data:reader.result}) : reject(Error('Välj en JPG-, PNG-, WebP-, GIF- eller PDF-fil.'));
-      reader.onerror = () => reject(Error('Bilagan kunde inte läsas.'));
-      reader.readAsDataURL(file);
-    });
+  const newsFiles = client.storage.from('news-attachments');
+  const attachmentTypes = new Set(['image/png','image/jpeg','image/webp','image/gif','application/pdf']);
+  const pageSize = 10;
+  let newsVersion = 0;
+  let newsOffset = 0;
+  let newsHasMore = false;
+  const moreNews = node('button','Visa fler inlägg');
+  moreNews.type = 'button';
+  moreNews.className = 'btn light';
+  moreNews.hidden = true;
+  byId('articles').after(moreNews);
+  moreNews.onclick = () => loadNewsPage(false);
+
+  function renderAttachment(item, name, load) {
+    const button = node('button', name || 'Öppna bilaga');
+    button.type = 'button';
+    button.className = 'btn light';
+    const status = node('small','');
+    status.setAttribute('role','status');
+    item.append(button,status);
+    button.onclick = async () => {
+      button.disabled = true;
+      status.textContent = 'Hämtar bilaga…';
+      try { await load(); status.textContent = ''; }
+      catch { status.textContent = 'Kunde inte hämta bilagan. Försök igen.'; }
+      finally { button.disabled = false; }
+    };
   }
 
-  let posts = [];
-  function renderNews() {
-    const year = byId('newsYear').value, category = byId('newsCategory').value;
-    const target = byId('articles');
-    target.replaceChildren();
-    for (const post of posts) {
-      if (year && post.created_at.slice(0,4) !== year || category && post.category !== category) continue;
-      const item = node('article');item.className = 'card connected-post';
-      const date = new Date(post.created_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
-      const meta = node('small',post.category + ' · ' + date);
-      item.append(meta,node('h2',post.title),node('p',post.body));
-      for (const file of post.attachments || []) {
+  function renderPost(post) {
+    const item = node('article');item.className = 'card connected-post';
+    const date = new Date(post.created_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
+    item.append(node('small',post.category + ' · ' + date),node('h2',post.title),node('p',post.body));
+    for (const file of post.storage_attachments || []) {
+      if (!file?.path || !attachmentTypes.has(file.type)) continue;
+      renderAttachment(item, file.name, async () => {
+        const {data,error} = await newsFiles.createSignedUrl(file.path, 60, {download:file.name || true});
+        if (error) throw error;
+        const link = node('a','Öppna bilaga');
+        link.href = data.signedUrl;
+        link.click();
+      });
+    }
+    if (post.has_legacy_attachments) renderAttachment(item, 'Visa bilagor', async () => {
+      const {data,error} = await client.from('news_posts').select('attachments').eq('id',post.id).single();
+      if (error) throw error;
+      if (item.querySelector('.legacy-news-files')) return;
+      const list = node('div','');
+      list.className = 'legacy-news-files';
+      for (const file of data.attachments || []) {
         if (!allowedAttachment.test(file?.data || '')) continue;
         if (file.data.startsWith('data:image/')) {
           const image = node('img');image.src=file.data;image.alt=file.name;image.loading='lazy';
-          item.append(image);
+          list.append(image);
         } else {
           const link = node('a',file.name || 'Ladda ner PDF');
-          link.href=file.data;link.download=file.name || 'bilaga.pdf';item.append(link);
+          link.href=file.data;link.download=file.name || 'bilaga.pdf';list.append(link);
         }
       }
-      target.append(item);
+      item.append(list);
+    });
+    return item;
+  }
+
+  async function loadNewsPage(reset) {
+    const user = context().userId;
+    if (!user || (!reset && !newsHasMore)) return;
+    const version = ++newsVersion;
+    const status = byId('archiveCaption'), target = byId('articles');
+    const year = byId('newsYear').value, category = byId('newsCategory').value;
+    if (reset) {
+      newsOffset = 0;
+      newsHasMore = false;
+      moreNews.hidden = true;
+      target.replaceChildren();
     }
+    moreNews.disabled = true;
+    status.textContent = 'Hämtar inlägg…';
+    let query = client.from('news_feed').select('id,title,category,body,created_at,storage_attachments,has_legacy_attachments');
+    if (category) query = query.eq('category',category);
+    if (year) query = query.gte('created_at',year + '-01-01T00:00:00+01:00').lt('created_at',(Number(year) + 1) + '-01-01T00:00:00+01:00');
+    const {data,error} = await query.order('created_at',{ascending:false}).order('id',{ascending:false})
+      .range(newsOffset,newsOffset + pageSize).abortSignal(AbortSignal.timeout(10000));
+    if (version !== newsVersion || context().userId !== user) return;
+    moreNews.disabled = false;
+    status.textContent = error ? failure(error) : '';
+    if (error) {
+      const retry = node('button','Försök igen');
+      retry.type = 'button';
+      retry.className = 'btn light';
+      retry.onclick = () => loadNewsPage(reset);
+      status.append(' ',retry);
+      return;
+    }
+    newsHasMore = data.length > pageSize;
+    const page = data.slice(0,pageSize);
+    newsOffset += page.length;
+    target.append(...page.map(renderPost));
     if (!target.childElementCount) target.append(node('p','Inga publicerade inlägg i den här vyn.'));
+    moreNews.hidden = !newsHasMore;
   }
 
   window.loadConnectedNews = async () => {
     const user = context().userId;
     if (!user) return;
-    const status = byId('archiveCaption');
-    status.textContent = 'Hämtar inlägg…';
-    const {data,error} = await client.from('news_posts').select('*').order('created_at',{ascending:false});
-    if (context().userId !== user) return;
-    posts = error ? [] : data || [];
-    const select = byId('newsYear'), year = select.value;
-    select.replaceChildren(new Option('Alla år',''));
-    for (const year of new Set(posts.map(p=>p.created_at.slice(0,4)))) select.add(new Option(year,year));
-    if ([...select.options].some(option=>option.value===year)) select.value=year;
-    status.textContent = error ? failure(error) : '';
-    renderNews();
+    const pending = loadNewsPage(true);
+    const {data} = await client.from('news_feed').select('created_at').order('created_at').limit(1)
+      .abortSignal(AbortSignal.timeout(10000));
+    if (context().userId === user && data?.length) {
+      const select = byId('newsYear');
+      const selected = select.value;
+      const firstYear = Number(data[0].created_at.slice(0,4));
+      select.replaceChildren(new Option('Alla år',''));
+      for (let year = new Date().getFullYear(); year >= firstYear; year--) select.add(new Option(year,year));
+      if ([...select.options].some(option => option.value === selected)) select.value = selected;
+    }
+    return pending;
   };
-  byId('newsYear').onchange = byId('newsCategory').onchange = renderNews;
+  byId('newsYear').onchange = byId('newsCategory').onchange = () => loadNewsPage(true);
   window.openConnectedNewsEditor = ({title = '', message = '', pdf = null} = {}) => {
     if (!organizer()) return;
     const dialog = editor('Nytt inlägg',`<form>
@@ -194,20 +261,36 @@
       const fields = form.elements, button = form.querySelector('button');
       const files = [...(pdf ? [pdf] : []), ...fields.files.files];
       if (files.reduce((sum,file)=>sum+file.size,0)>3000000) {status.textContent='Bilagorna får vara högst 3 MB totalt.';return;}
-      button.disabled=true;
-      status.textContent='Publicerar…';
+      if (files.some(file => !attachmentTypes.has(file.type))) {status.textContent='Välj en JPG-, PNG-, WebP-, GIF- eller PDF-fil.';return;}
+      const user = context().userId;
+      if (!user) return;
+      button.disabled = true;
+      status.textContent = 'Publicerar…';
+      const uploaded = [];
+      let postAttempted = false;
       try {
+        const postId = crypto.randomUUID();
+        for (const file of files) {
+          const path = [user,postId,crypto.randomUUID()].join('/');
+          const {error} = await newsFiles.upload(path,file,{contentType:file.type});
+          if (error) throw error;
+          uploaded.push({path,name:file.name,type:file.type});
+        }
+        if (context().userId !== user) throw Error('Logga in igen för att publicera.');
+        postAttempted = true;
         const {error} = await client.from('news_posts').insert({
           title:fields.title.value.trim(),category:fields.category.value,body:fields.message.value.trim(),
-          attachments:await Promise.all(files.map(attachment))
+          id:postId,storage_attachments:uploaded
         });
         if (error) throw error;
         byId('newsYear').value='';byId('newsCategory').value='';
         dialog.close();
         if (pdf) go('news');
         else await window.loadConnectedNews();
-      } catch(error) {status.textContent=failure(error);}
-      finally {button.disabled=false;}
+      } catch(error) {
+        if (!postAttempted && uploaded.length) await newsFiles.remove(uploaded.map(file => file.path));
+        status.textContent=failure(error);
+      } finally {button.disabled=false;}
     };
   };
 

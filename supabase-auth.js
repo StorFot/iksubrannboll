@@ -48,6 +48,12 @@ const authScreenMessage = (message, success = false) => {
   error.style.color = success ? '#34754e' : '';
 };
 
+function authFailureMessage(error) {
+  if (error?.code === 'over_email_send_rate_limit') return 'För många mejl har skickats på kort tid. Vänta en stund innan du försöker igen.';
+  if (error?.status === 429) return 'För många försök på kort tid. Vänta en stund innan du försöker igen.';
+  return error?.message || 'Inloggningen misslyckades.';
+}
+
 function showSignedOut(message = '') {
   document.body.classList.remove('logged-in', 'role-admin');
   document.querySelectorAll('.admin-only').forEach(el => el.style.setProperty('display', 'none', 'important'));
@@ -126,6 +132,7 @@ async function enterAuthenticatedApp(user) {
     : 'Medlem';
   document.getElementById('crumb').textContent = 'Översikt';
   go('home');
+  document.dispatchEvent(new Event('app-account-approved'));
   if (typeof window.loadTeamData === 'function') await window.loadTeamData(true);
   if (isCupAdmin) {
     await ensureSeasonCups();
@@ -262,7 +269,7 @@ authForm.onsubmit = async event => {
     document.getElementById('resendVerification').style.display = 'none';
     await enterAuthenticatedApp(data.user);
   } catch (error) {
-    const message = String(error?.message || 'Inloggningen misslyckades.');
+    const message = authFailureMessage(error);
     if (error?.code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
       authScreenMessage('Bekräfta e-postadressen via länken i mejlet. Du kan skicka en ny verifieringslänk nedan.');
       document.getElementById('resendVerification').style.display = 'inline-block';
@@ -283,7 +290,7 @@ document.getElementById('resendVerification').onclick = async () => {
     type: 'signup', email,
     options: { emailRedirectTo: window.location.origin + window.location.pathname }
   });
-  authScreenMessage(error ? error.message : 'Om adressen väntar på verifiering har ett nytt mejl skickats.', !error);
+  authScreenMessage(error ? authFailureMessage(error) : 'Om adressen väntar på verifiering har ett nytt mejl skickats.', !error);
 };
 
 document.getElementById('forgotPassword').onclick = async () => {
@@ -295,7 +302,7 @@ document.getElementById('forgotPassword').onclick = async () => {
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
     redirectTo: window.location.origin + window.location.pathname
   });
-  authScreenMessage(error ? error.message : 'Om kontot finns skickas en länk för att välja ett nytt lösenord.', !error);
+  authScreenMessage(error ? authFailureMessage(error) : 'Om kontot finns skickas en länk för att välja ett nytt lösenord.', !error);
 };
 
 const recoveryExpired = 'Återställningslänken är ogiltig eller har gått ut. Ange din e-postadress och begär en ny länk via Glömt lösenord.';
@@ -456,29 +463,26 @@ document.getElementById('editMyProfile').onclick = () => {
 
 let reviewingTeams = false;
 
-function addTeamSelection(teams, pendingTeams) {
+function addApprovalSelection(list, groupName, approveSelected) {
   const toolbar = document.createElement('div');
   toolbar.className = 'approval-item';
-  toolbar.innerHTML = '<label class="team-choice"><input type="checkbox">Markera alla lag</label><button class="btn" disabled>Godkänn valda (0)</button>';
-  teams.append(toolbar);
+  toolbar.innerHTML = '<label class="team-choice"><input type="checkbox">Markera alla ' + groupName + '</label><button class="btn" disabled>Godkänn valda (0)</button>';
+  list.append(toolbar);
   const all = toolbar.querySelector('input');
   const approve = toolbar.querySelector('button');
-  const choices = () => [...teams.querySelectorAll('input[data-application]')];
+  const choices = () => [...list.querySelectorAll('input[data-application]')];
   const selected = () => choices().filter(box => box.checked);
   all.onchange = () => {
     for (const box of choices()) box.checked = all.checked;
   };
-  teams.onchange = () => {
+  list.onchange = () => {
     const n = selected().length;
     all.checked = n === choices().length;
     all.indeterminate = n > 0 && !all.checked;
     approve.disabled = !n;
     approve.textContent = 'Godkänn valda (' + n + ')';
   };
-  approve.onclick = () => {
-    const ids = new Set(selected().map(box => box.value));
-    return reviewTeams(pendingTeams.filter(team => ids.has(team.application_id)), 'approved');
-  };
+  approve.onclick = () => approveSelected(selected().map(box => box.value));
 }
 
 updateApprovals = async () => {
@@ -493,13 +497,21 @@ updateApprovals = async () => {
   }
   list.replaceChildren();
   if (!data?.length) list.innerHTML = '<p class="notice">Inga nya användare väntar.</p>';
+  if (data?.length) addApprovalSelection(list, 'konton', ids => approveAccounts(ids));
   for (const user of data || []) {
     const row = document.createElement('div');
     row.className = 'approval-item';
     const info = document.createElement('div');
     const title = document.createElement('b'); title.textContent = user.full_name || 'Namn saknas';
     const details = document.createElement('p'); details.textContent = `${user.email || ''} · ${user.batting_style || 'Slagstil saknas'} · Startår ${user.started_year || 'saknas'}`;
-    info.append(title, details);
+    const label = document.createElement('label');
+    label.className = 'team-choice';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.application = '';
+    box.value = user.user_id;
+    label.append(box,title);
+    info.append(label, details);
     const actions = document.createElement('div'); actions.className = 'approval-actions';
     const approve = document.createElement('button'); approve.className = 'btn'; approve.textContent = 'Godkänn';
     const reject = document.createElement('button'); reject.className = 'btn light'; reject.textContent = 'Avslå';
@@ -517,7 +529,10 @@ updateApprovals = async () => {
       teams.replaceChildren();
       if (!pendingTeams.length) teams.innerHTML = '<p class="notice">Inga nya lagansökningar väntar.</p>';
       teams.onchange = null;
-      if (pendingTeams.length > 1) addTeamSelection(teams, pendingTeams);
+      if (pendingTeams.length > 1) addApprovalSelection(teams, 'lag', ids => {
+        const selected = new Set(ids);
+        return reviewTeams(pendingTeams.filter(team => selected.has(team.application_id)), 'approved');
+      });
       for (const application of pendingTeams) {
         const row = document.createElement('div'); row.className = 'approval-item';
         const info = document.createElement('div');
@@ -583,7 +598,39 @@ async function reviewTeams(applications, decision) {
   }
 }
 
+let reviewingAccounts = false;
+async function approveAccounts(ids) {
+  if (reviewingAccounts || !ids.length) return;
+  reviewingAccounts = true;
+  const list = document.getElementById('pendingUsersList');
+  const controls = [...list.querySelectorAll('input:enabled,button:enabled')];
+  controls.forEach(control => control.disabled = true);
+  list.parentElement.querySelector('[data-account-result]')?.remove();
+  const status = document.createElement('p');
+  status.className = 'notice';
+  status.dataset.accountResult = '';
+  status.setAttribute('role','status');
+  list.before(status);
+  let succeeded = 0;
+  try {
+    for (let offset = 0; offset < ids.length; offset += 4) {
+      status.textContent = `Godkänner konton… ${offset} av ${ids.length} behandlade.`;
+      const results = await Promise.all(ids.slice(offset,offset+4).map(userId =>
+        supabaseClient.rpc('admin_set_user_approval',{target_user_id:userId,new_status:'approved'})
+          .abortSignal(AbortSignal.timeout(10000))));
+      succeeded += results.filter(result => !result.error).length;
+    }
+  } finally {
+    status.textContent = `${succeeded} av ${ids.length} konton godkändes.` +
+      (succeeded < ids.length ? ' Kontrollera vilka konton som fortfarande väntar och försök igen vid behov.' : '');
+    reviewingAccounts = false;
+    controls.forEach(control => control.disabled = false);
+    await Promise.all([updateApprovals(),loadAuditLog()]);
+  }
+}
+
 async function setAccountApproval(userId, status) {
+  if (reviewingAccounts) return;
   const { error } = await supabaseClient.rpc('admin_set_user_approval', {
     target_user_id: userId, new_status: status
   });

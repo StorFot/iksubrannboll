@@ -10,9 +10,24 @@
     if (!node) { node = document.createElement('div'); node.id = 'cupDataNotice'; node.className = 'cup-data-notice'; document.querySelector('.main')?.prepend(node); }
     node.textContent = text; node.dataset.kind = kind; node.hidden = !text;
   };
+  let lastUpdated = 0;
+  let latestLoad = null;
+  let loadedCupId = '';
+  let cupLoadVersion = 0;
+  const refreshControls = () => `<div class="cup-data-inline"><button type="button" class="btn light" data-action="refresh-cup">Uppdatera</button><small class="cup-data-muted">Senast uppdaterad ${lastUpdated ? dateLabel(lastUpdated) : '—'}</small></div>`;
   const cupSelect = (className='cup-data-select') => `<label class="cup-data-cup-select">Cup <select class="${className}" data-action="select-cup">${state.cups.map(c => `<option value="${esc(c.id)}" ${c.id===state.cupId?'selected':''}>${esc(c.name)} · ${c.year}</option>`).join('')}</select></label>`;
   const statusText = status => ({draft:'Förberedelse',registration_open:'Anmälan öppen',in_progress:'Pågår',complete:'Avslutad',cancelled:'Inställd',pending:'Väntar',reported:'Rapporterad',confirmed:'Bekräftad',disputed:'Omstridd',approved:'Godkänt',rejected:'Avslagen',withdrawn:'Avhoppat'}[status] || status || '—');
-  const cupHeader = (title, intro='', showSelector=true) => `<div class="cup-data-head"><div><div class="eyebrow">Sommarsäsong ${activeCup()?.year || new Date().getFullYear()}</div><h1 class="heading">${title}</h1>${intro?`<p class="sub">${intro}</p>`:''}</div>${showSelector && state.cups.length?cupSelect():''}</div>`;
+  const cupHeader = (title, intro='', showSelector=true) => `<div class="cup-data-head"><div><div class="eyebrow">Sommarsäsong ${activeCup()?.year || new Date().getFullYear()}</div><h1 class="heading">${title}</h1>${intro?`<p class="sub">${intro}</p>`:''}</div>${showSelector && state.cups.length?cupSelect():''}${['Spelschema & resultat','Tabell & slutspel'].includes(title) ? refreshControls() : ''}</div>`;
+  function cupLoadError(text) {
+    msg(text, 'error');
+    const notice = document.getElementById('cupDataNotice');
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn light';
+    retry.dataset.action = 'refresh-cup';
+    retry.textContent = 'Försök igen';
+    notice.append(' ', retry);
+  }
   const empty = text => `<div class="card empty">${esc(text)}</div>`;
   const statusPill = status => `<span class="cup-data-pill" data-state="${esc(status)}">${esc(statusText(status))}</span>`;
   const groupSelect = (value='', action='set-group', registrationId='') => `<select class="select" data-action="${action}" ${registrationId?`data-registration="${esc(registrationId)}"`:''}>${groupOptions.map(g=>`<option value="Grupp ${g}" ${value===`Grupp ${g}`?'selected':''}>Grupp ${g}</option>`).join('')}</select>`;
@@ -493,40 +508,82 @@
       <div class="cup-data-panel"><h2>Slutspel och seedning</h2>${playoffMatches().map(m=>matchHtml(m,true)).join('')}<p>Välj antal lag per grupp på Tabell & slutspel. Dra lag i slutspelsträdet för att byta platser. Sparas när du släpper laget.</p><button class="btn light" data-route="table">Öppna tabell och slutspel</button></div>`;
   }
   async function loadCupData() {
-    if(!state.userId)return;
+    const user = state.userId;
+    if (!user) return;
     msg('Hämtar cupdata…');
-    const {data:cups,error}=await supabaseClient.from('cups').select('*').order('year',{ascending:false}).order('name');
-    if(error){msg('Cupdatabasen är inte klar ännu. Kör cup-flow-migration.sql i Supabase SQL Editor. Detalj: '+error.message,'error');return;}
-    state.cups=cups||[];
-    if(!state.cups.some(c=>c.id===state.cupId))state.cupId=state.cups[0]?.id||'';
-    if(state.cupId)sessionStorage.setItem('iksub-cup-id',state.cupId);
-    await loadSelectedCup(); msg(''); renderAll();
+    try {
+      const {data:cups,error}=await supabaseClient.from('cups').select('*')
+        .order('year',{ascending:false}).order('name').abortSignal(AbortSignal.timeout(10000));
+      if (state.userId !== user) return;
+      if (error) throw error;
+      state.cups=cups || [];
+      if (!state.cups.some(c=>c.id===state.cupId)) state.cupId=state.cups[0]?.id || '';
+      if (state.cupId) sessionStorage.setItem('iksub-cup-id',state.cupId);
+      await loadSelectedCup();
+    } catch {
+      if (state.userId === user) cupLoadError('Kunde inte hämta cuplistan.');
+    }
   }
-  let loadedCupId = '';
-  let cupLoadVersion = 0;
-  async function loadSelectedCup() {
+
+  function loadSelectedCup() {
+    const id = state.cupId, user = state.userId;
+    if (!user) return;
+    if (latestLoad?.id === id && latestLoad.user === user) return latestLoad.promise;
     const version = ++cupLoadVersion;
-    loadedCupId = '';
-    if(!state.cupId){state.registrations=[];state.matches=[];state.standings=[];state.reports=[];state.advancement=[];return;}
-    const id=state.cupId;
-    const results=await Promise.all([
-      supabaseClient.from('cup_registrations').select('*').eq('cup_id',id).order('created_at'),
-      supabaseClient.from('cup_matches').select('*').eq('cup_id',id).order('scheduled_at',{nullsFirst:true}).order('phase').order('playoff_round').order('bracket_position'),
-      supabaseClient.rpc('get_cup_standings',{target_cup_id:id}),
-      supabaseClient.from('cup_group_advancement').select('*').eq('cup_id',id),
-      supabaseClient.from('teams').select('id,name'),
-      isAdmin()?supabaseClient.from('match_result_reports').select('*').eq('cup_id',id).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null})
-    ]);
-    if (version !== cupLoadVersion || id !== state.cupId) return false;
-    const [registrations,matches,standings,advancement,teams,reports]=results;
-    const failure=[registrations,matches,standings,advancement,teams,reports].find(x=>x.error);
-    if(failure){msg('Kunde inte läsa cupdata. Kontrollera att cup-flow-migration.sql är körd och att RLS-policyn tillåter åtkomst. '+failure.error.message,'error');return;}
-    state.registrations=registrations.data||[];state.matches=matches.data||[];state.standings=standings.data||[];state.advancement=advancement.data||[];state.teams=new Map((teams.data||[]).map(t=>[t.id,t]));state.reports=reports.data||[];
-    loadedCupId = id;
-    return true;
+    if (loadedCupId !== id || !id) {
+      Object.assign(state, {registrations:[], matches:[], standings:[], reports:[], advancement:[], teams:new Map()});
+      loadedCupId = '';
+      lastUpdated = 0;
+      renderAll();
+    }
+    if (!id) { msg(''); return; }
+    const notice = document.getElementById('cupDataNotice');
+    const confirmation = notice?.dataset.kind === 'success' ? notice.textContent : '';
+    if (!confirmation) msg('Hämtar cupdata…');
+    const promise = readSelectedCup(id, user, version, confirmation).finally(() => {
+      if (latestLoad?.promise === promise) latestLoad = null;
+    });
+    latestLoad = {id, user, promise};
+    return promise;
   }
-  function renderAll(){renderHome();renderCups();renderDraw();renderMatches();renderTables();renderCupInformation();renderCupHistory();if(isAdmin()){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}}
-  async function refresh(){await loadSelectedCup();renderAll();}
+
+  async function readSelectedCup(id, user, version, confirmation) {
+    const current = () => version === cupLoadVersion && id === state.cupId && user === state.userId;
+    try {
+      const signal = AbortSignal.timeout(10000);
+      const results = await Promise.all([
+        supabaseClient.from('cup_registrations').select('*').eq('cup_id',id).order('created_at').abortSignal(signal),
+        supabaseClient.from('cup_matches').select('*').eq('cup_id',id).order('scheduled_at',{nullsFirst:true}).order('phase').order('playoff_round').order('bracket_position').abortSignal(signal),
+        supabaseClient.rpc('get_cup_standings',{target_cup_id:id}).abortSignal(signal),
+        supabaseClient.from('cup_group_advancement').select('*').eq('cup_id',id).abortSignal(signal),
+        supabaseClient.from('teams').select('id,name').abortSignal(signal),
+        isAdmin() ? supabaseClient.from('match_result_reports').select('*').eq('cup_id',id).order('created_at',{ascending:false}).abortSignal(signal) : {data:[]}
+      ]);
+      if (!current()) return false;
+      const failure = results.find(result => result.error);
+      if (failure) throw failure.error;
+      const [registrations,matches,standings,advancement,teams,reports] = results.map(result => result.data || []);
+      Object.assign(state, {registrations, matches, standings, advancement, reports, teams:new Map(teams.map(team => [team.id,team]))});
+      loadedCupId = id;
+      lastUpdated = Date.now();
+      msg(confirmation, confirmation ? 'success' : 'info');
+      renderAll();
+      return true;
+    } catch {
+      if (current()) cupLoadError(loadedCupId === id
+        ? 'Kunde inte uppdatera cupdata. Senast hämtade uppgifter visas.'
+        : 'Kunde inte hämta uppgifter för den valda cupen.');
+      return false;
+    }
+  }
+  function renderAll(){renderHome();renderCups();renderDraw();renderMatches(document.querySelector('#matches [aria-pressed=true]')?.dataset.filter);renderTables();renderCupInformation();renderCupHistory();if(isAdmin() && (!state.cupId || loadedCupId === state.cupId)){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}else if(isAdmin()){document.getElementById('admin').innerHTML=cupHeader('Arrangörsadmin')+empty('Cupdata saknas.');}}
+  async function refresh(){return loadSelectedCup();}
+  document.addEventListener('visibilitychange', () => {
+    const page = document.querySelector('.page.show')?.id;
+    if (!document.hidden && !state.busy && ['home','draw','matches','table'].includes(page) && Date.now() - lastUpdated > 30000) {
+      if (state.cups.length) refresh(); else loadCupData();
+    }
+  });
   async function withBusy(button, fn){if(state.busy)return;state.busy=true;button?.classList.add('cup-data-busy');try{await fn();}catch(e){msg(e?.message||'Åtgärden misslyckades.','error');}finally{state.busy=false;button?.classList.remove('cup-data-busy');}}
   async function afterResultSaved(cupId, confirmed) {
     const {data:matches,error:readError} = await supabaseClient.from('cup_matches')
@@ -557,12 +614,13 @@
   }
   document.addEventListener('change', async event=>{
     const select=event.target.closest('[data-action="select-cup"]');
-    if(select){state.cupId=select.value;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();renderAll();}
+    if(select){state.cupId=select.value;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();}
   });
   document.addEventListener('click', async event=>{
     const routeButton=event.target.closest('[data-route]');if(routeButton){route(routeButton.dataset.route);return;}
     const button=event.target.closest('[data-action]');if(!button)return;
     const action=button.dataset.action;
+    if (action === 'refresh-cup') { if (state.cups.length) await refresh(); else await loadCupData(); return; }
     if (action === 'download-cup-pdf' || action === 'publish-cup-pdf') {
       button.disabled = true;
       try { await exportCupPdf(button.dataset.kind, action === 'publish-cup-pdf'); }
@@ -570,7 +628,7 @@
       finally { button.disabled = false; }
       return;
     }
-    if(action==='choose-cup'){state.cupId=button.dataset.cup;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();renderAll();if(button.dataset.destination)route(button.dataset.destination);return;}
+    if(action==='choose-cup'){state.cupId=button.dataset.cup;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();if(button.dataset.destination)route(button.dataset.destination);return;}
     if(action==='register-managed-team'){window.registerManagedTeam(button.dataset.cup);return;}
     if(action==='report'){
       const match = state.matches.find(m => m.id === button.dataset.match);
@@ -758,7 +816,7 @@
         const {error}=await supabaseClient.rpc('submit_match_result',{target_match_id:form.dataset.match,reported_home_score:home,reported_away_score:away});
         if(error) { err.textContent = error.message; return; }
         form.closest('.modalback')?.remove();
-        await refresh();
+        if (!await refresh()) return;
         const match = state.matches.find(m => m.id === form.dataset.match);
         msg(match?.result_status === 'reported'
           ? 'Resultatet skickades till granskning. Aktivera direkt sparande med direct-match-results.sql i Supabase.'
@@ -775,28 +833,25 @@
     if(typeof supabaseClient==='undefined')return;
     installStyles();
     state.cupId=sessionStorage.getItem('iksub-cup-id')||'';
-    supabaseClient.auth.onAuthStateChange((event,session)=>{
-      if (recoveryInProgress || event === 'PASSWORD_RECOVERY') return;
-      if (!session?.user) {
-        state.userId='';state.role='member';state.cups=[];state.cupId='';
-        return;
+    document.addEventListener('app-account-approved', () => {
+      const {userId,role} = window.teamAppContext();
+      if (state.userId === userId && state.role === role) return;
+      Object.assign(state, {userId,role});
+      loadCupData();
+    });
+    supabaseClient.auth.onAuthStateChange((event,session) => {
+      if (!session) {
+        ++cupLoadVersion;
+        latestLoad = null;
+        loadedCupId = '';
+        lastUpdated = 0;
+        Object.assign(state, {userId:'',role:'member',cups:[],cupId:'',registrations:[],matches:[],standings:[],reports:[],advancement:[],teams:new Map()});
       }
-      if (!['INITIAL_SESSION','SIGNED_IN','USER_UPDATED'].includes(event)) return;
-      const id=session.user.id;
-      state.userId=id;
-      // Run queries after Supabase releases its auth lock.
-      setTimeout(async()=>{
-        if (recoveryInProgress || state.userId !== id) return;
-        const {data:p}=await supabaseClient.from('user_profiles').select('role,approval_status').eq('id',id).maybeSingle();
-        if (state.userId !== id || p?.approval_status !== 'approved') return;
-        state.role=p.role||'member';
-        await loadCupData();
-      },0);
     });
   }
   document.addEventListener('season-cups-updated', () => loadCupData());
   document.addEventListener('player-team-loaded', () => {
-    if (loadedCupId === state.cupId) renderMatches(document.querySelector('#matches [aria-pressed=true]')?.dataset.filter);
+    if (loadedCupId && loadedCupId === state.cupId) renderMatches(document.querySelector('#matches [aria-pressed=true]')?.dataset.filter);
   });
   document.addEventListener('cup-registration-sent', event => {
     if (event.detail === state.cupId) refresh().catch(error => msg(error.message, 'error'));

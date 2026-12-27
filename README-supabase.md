@@ -35,3 +35,10 @@ News, uploaded attachments and profile photos are shared through Supabase. Each 
 ## Team choice at signup
 
 Apply `signup-teams.sql` after the team relations migration and before deploying the new signup form. The anonymous signup dropdown exposes only the names and IDs of non-archived teams with an approved administrator and fewer than 13 players. Email confirmation and account approval are both required before forwarding the choice. Existing teams receive a pending membership in the app. New teams follow the organizer review process and the creator gets team-specific administration on approval. If the selection is no longer available, the player can choose again under Min profil.
+
+## Before opening registration
+
+- Apply `news-storage.sql` after `audit-connections.sql`. New attachments go to the private `news-attachments` bucket. Earlier attachments remain available on demand.
+- Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) and set the Auth email rate limit to cover the expected burst of signups and password resets. Check the provider's sending quota and domain verification. Test delivery and link redirects with real test mailboxes before opening signup.
+- Rehearse signup, email verification, account approval, team approval, schedule changes and result reporting with separate player, team administrator and organizer accounts. Organizers can select several verified accounts under Godkännanden.
+- Plan for up to 25 teams per cup and up to 13 approved players per team. For 300 participants in one cup, 25 teams need an average of 12 players. Check that the actual roster and available fields fit the schedule.

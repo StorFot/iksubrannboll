@@ -3,10 +3,48 @@ const teamLogos = (() => {
   const client = window.teamSupabaseClient;
   let generation = 0;
 
+  let approved = false;
+  const pending = new Set();
+  const active = new Set();
+  let scheduled = false;
+  const observed = new WeakMap();
+  const observer = new IntersectionObserver(entries => {
+    for (const {target,isIntersecting} of entries) {
+      if (!isIntersecting || !approved) continue;
+      observer.unobserve(target);
+      for (const logo of observed.get(target) || []) {
+        const id = logo.dataset.team;
+        if (id && !logos.has(id) && !active.has(id)) pending.add(id);
+      }
+      observed.delete(target);
+    }
+    if (pending.size && !scheduled) {
+      scheduled = true;
+      queueMicrotask(() => {
+        scheduled = false;
+        const ids = [...pending];
+        pending.clear();
+        if (approved && ids.length) load(ids);
+      });
+    }
+  },{rootMargin:'150px'});
+
   class TeamLogo extends HTMLElement {
     connectedCallback() {
+      const id = this.dataset.team;
       this.replaceChildren();
-      const src = logos.get(this.dataset.team);
+      if (!id || !approved) return;
+      if (!logos.has(id)) {
+        const parent = this.parentElement;
+        if (!parent || active.has(id)) return;
+        const siblings = observed.get(parent) || new Set();
+        siblings.add(this);
+        observed.set(parent,siblings);
+        this.observedParent = parent;
+        observer.observe(parent);
+        return;
+      }
+      const src = logos.get(id);
       if (!src) return;
       const img = new Image();
       img.src = src;
@@ -14,26 +52,50 @@ const teamLogos = (() => {
       img.draggable = false;
       this.append(img);
     }
+    disconnectedCallback() {
+      const parent = this.observedParent;
+      const siblings = parent && observed.get(parent);
+      siblings?.delete(this);
+      if (siblings && !siblings.size) {
+        observer.unobserve(parent);
+        observed.delete(parent);
+      }
+    }
   }
   customElements.define('team-logo', TeamLogo);
 
-  function refresh() {
-    document.querySelectorAll('team-logo').forEach(el => el.connectedCallback());
+  function refresh(ids) {
+    document.querySelectorAll('team-logo').forEach(el => {
+      if (!ids || ids.has(el.dataset.team)) el.connectedCallback();
+    });
   }
-  async function load() {
-    const version = ++generation;
-    const {data,error} = await client.from('team_logos').select('team_id,logo');
-    if (version !== generation || error) return;
-    logos.clear();
-    for (const row of data || []) logos.set(row.team_id,row.logo);
+  async function load(ids) {
+    const version = generation;
+    const requested = new Set(ids);
+    for (const id of requested) active.add(id);
+    const {data,error} = await client.from('team_logos').select('team_id,logo').in('team_id',ids)
+      .abortSignal(AbortSignal.timeout(10000));
+    if (version !== generation) return false;
+    for (const id of requested) active.delete(id);
+    if (error) return false;
+    const results = new Map((data || []).map(row => [row.team_id,row.logo]));
+    for (const id of requested) logos.set(id,results.get(id));
+    refresh(requested);
+    return true;
+  }
+  document.addEventListener('app-account-approved', () => {
+    approved = true;
     refresh();
-  }
-  client?.auth.onAuthStateChange((event,session) => {
+  });
+  client?.auth.onAuthStateChange(event => {
     if (event === 'SIGNED_OUT') {
       generation++;
+      approved = false;
+      pending.clear();
+      active.clear();
       logos.clear();
       refresh();
-    } else if (session && ['INITIAL_SESSION','SIGNED_IN'].includes(event)) setTimeout(load,0);
+    }
   });
 
   function badge(id) {
@@ -62,7 +124,7 @@ const teamLogos = (() => {
     } finally { image.close(); }
   }
 
-  function edit(team) {
+  async function edit(team) {
     const dialog = document.createElement('dialog');
     dialog.className = 'logo-editor';
     dialog.setAttribute('aria-label','Ändra laglogotyp');
@@ -74,6 +136,10 @@ const teamLogos = (() => {
     const preview = dialog.querySelector('img'), field = dialog.querySelector('input');
     const note = dialog.querySelector('[role=status]');
     const [remove,cancel,save] = dialog.querySelectorAll('button');
+    if (!logos.has(team.id) && !await load([team.id])) {
+      alert('Kunde inte hämta laglogotypen. Försök igen.');
+      return;
+    }
     let logo = logos.get(team.id);
     function show() {
       preview.hidden = !logo;
@@ -116,10 +182,8 @@ const teamLogos = (() => {
         save.disabled = field.disabled = cancel.disabled = remove.disabled = false;
         return;
       }
-      generation++;
-      if (logo) logos.set(team.id,logo);
-      else logos.delete(team.id);
-      refresh();
+      logos.set(team.id,logo);
+      refresh(new Set([team.id]));
       dialog.close();
     };
     dialog.oncancel = e => { if (cancel.disabled) e.preventDefault(); };
