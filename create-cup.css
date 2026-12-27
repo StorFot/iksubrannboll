@@ -33,11 +33,11 @@
 .field-map-angle{grid-column:1/-1}
 .field-map-angle input[type=range]{width:100%;margin:0;padding:0;border:0;accent-color:#b84316}
 .field-map-angle span span{font-variant-numeric:tabular-nums}
-.field-map-pin{position:absolute;z-index:2;display:grid;place-items:center;width:34px;height:58px;transform:translate(-50%,-50%);pointer-events:none}
+.field-map-pin{position:absolute;z-index:2;display:grid;place-items:center;width:40px;height:68px;transform:translate(-50%,-50%);pointer-events:none}
 .field-map-arrow{position:absolute;inset:0;filter:drop-shadow(0 2px 3px #000a)}
 .field-map-arrow::before,.field-map-arrow::after{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%);background:#fffaf0}
-.field-map-arrow::after{inset:3px 4px 8px;background:#1d353f}
-.field-map-pin[data-active] .field-map-arrow::after{background:#b84316}
+.field-map-arrow::after{inset:3px 4px 8px;background:var(--site-orange)}
+.field-map-pin[data-active] .field-map-arrow::before{background:#ffe0ac}
 .field-map-number{position:relative;display:grid;place-items:center;min-width:21px;height:21px;padding:0 3px;background:#18242b;border-radius:20px;color:white;font-size:12px;font-weight:750}
 .field-map-figure{margin:0;min-width:0}
 .field-map-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),380px));gap:16px;margin-top:18px}
