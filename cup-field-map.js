@@ -1,7 +1,7 @@
 const cupFieldMap = (() => {
   const areas = {
-    island: {name:'Berghem · vid dammen med ön', image:'maps/Karta_Berghem.jpg', width:919, height:1024},
-    meadow: {name:'Finalplan · vid stora ängen', image:'maps/Karta_Finalplan.jpg', width:919, height:1024}
+    island: {label:'Berghem', name:'Berghem · vid dammen med ön', image:'maps/Karta_Berghem.jpg', width:919, height:1024},
+    meadow: {label:'Finalplan', name:'Finalplan · vid stora ängen', image:'maps/Karta_Finalplan.jpg', width:919, height:1024}
   };
   const names = ['island','meadow'];
   function element(tag, label, className) {
@@ -184,5 +184,10 @@ const cupFieldMap = (() => {
     }
     root.hidden = !root.childElementCount;
   }
-  return {editor,show};
+  function planLabel(name, fieldMap) {
+    const plan = /^Plan ([1-9]|1[0-9]|20)$/i.exec(name || '')?.[1];
+    const point = plan ? fieldMap?.[plan] : null;
+    return validPoint(point) ? `${name} · ${areas[point.area].label}` : name;
+  }
+  return {editor,show,planLabel};
 })();

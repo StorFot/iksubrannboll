@@ -140,7 +140,7 @@
     const label = kind === 'groups' ? 'Gruppindelning' : 'Slutspelsträd';
     const sections = kind === 'groups' ? drawGroups().map(([name,teams]) => ({
       name, rows:[...teams,...state.matches.filter(match => match.phase === 'group' && match.group_name === name).map(match =>
-        `${state.teams.get(match.home_team_id)?.name || 'Lag ej tilldelat'} – ${state.teams.get(match.away_team_id)?.name || 'Lag ej tilldelat'} · ${cupSchedule.matchLocation(match)}`)]
+        `${state.teams.get(match.home_team_id)?.name || 'Lag ej tilldelat'} – ${state.teams.get(match.away_team_id)?.name || 'Lag ej tilldelat'} · ${cupSchedule.matchLocation(match,activeCup()?.field_map)}`)]
     })) : [];
     if (kind === 'playoff') {
       const matches = playoffMatches();
@@ -151,7 +151,7 @@
           const away = state.teams.get(match.away_team_id)?.name || 'Lag ej tilldelat';
           const result = match.result_status === 'confirmed' ? `${match.home_score} – ${match.away_score}` : statusText(match.result_status);
           return `${home} – ${away}  ·  ${result}` +
-            '  ·  ' + cupSchedule.matchLocation(match);
+            '  ·  ' + cupSchedule.matchLocation(match,activeCup()?.field_map);
         });
         sections.push({name,rows});
       }
@@ -197,13 +197,11 @@
   function renderCupInformation() {
     const cup = activeCup();
     const date = cup?.event_start_local?.replace('T',' ').slice(0,16);
-    const map = Number.isFinite(cup?.venue_lat) && Number.isFinite(cup?.venue_lon)
-      ? `<a class="btn light" href="https://www.openstreetmap.org/?mlat=${cup.venue_lat}&mlon=${cup.venue_lon}#map=16/${cup.venue_lat}/${cup.venue_lon}" target="_blank" rel="noopener">Visa spelplats på kartan</a>` : '';
     document.getElementById('about').innerHTML = cupHeader('Cupinformation') + (cup ?
       `<article class="card info-connected"><h2>${esc(cup.name)}</h2><p>${statusPill(cup.status)}</p>
       <dl><dt>Datum och första matchstart</dt><dd>${date ? esc(date) + ' (svensk tid)' : 'Meddelas senare'}</dd>
-      <dt>Spelplats</dt><dd>${esc(cup.venue_name || 'Meddelas senare')}</dd>
-      <dt>Max antal lag</dt><dd>${cup.max_teams || 25}</dd></dl>${map}</article><section class="cup-data-panel" id="cupFieldsOverview" hidden>
+      ${cup.venue_name ? '<dt>Spelplats</dt><dd>' + esc(cup.venue_name) + '</dd>' : ''}
+      <dt>Max antal lag</dt><dd>${cup.max_teams || 25}</dd></dl></article><section class="cup-data-panel" id="cupFieldsOverview" hidden>
       <h2>Spelplaner på Mariehemsängarna</h2><p>Illustrerad översiktskarta · ej skalenlig</p>
       <div class="field-map-gallery"></div></section>` : empty('Välj en cup för att se information.'));
     if (cup) {
@@ -295,9 +293,7 @@
     function locationInfo(c) {
       const date = c.event_start_local ? esc(c.event_start_local.replace('T',' ').slice(0,16)) : '';
       const venue = esc(c.venue_name || '');
-      const link = Number.isFinite(c.venue_lat) && Number.isFinite(c.venue_lon)
-        ? `<a href="https://www.openstreetmap.org/?mlat=${c.venue_lat}&mlon=${c.venue_lon}#map=16/${c.venue_lat}/${c.venue_lon}" target="_blank" rel="noopener">Visa spelplats</a>` : '';
-      return date || venue || link ? `<div class="cup-location">${date ? '<span>'+date+'</span>' : ''}${venue ? '<span>'+venue+'</span>' : ''}${link}</div>` : '';
+      return date || venue ? `<div class="cup-location">${date ? '<span>'+date+'</span>' : ''}${venue ? '<span>'+venue+'</span>' : ''}</div>` : '';
     }
     const active=state.registrations.filter(r=>['pending','approved'].includes(r.status));
     const pending=state.registrations.filter(r=>r.status==='pending');
@@ -319,7 +315,7 @@
     }
     root.innerHTML=`${header}${overview}<div class="cup-data-grid cup-choice-grid">${current.map(c=>`<article class="cup-data-card cup-choice ${c.id === cup?.id ? 'is-selected' : ''}"><div class="standings-group-head"><h3>${esc(c.name)}</h3>${statusPill(c.status)}</div><div class="cup-choice-body"><div class="eyebrow">${c.year}</div>${locationInfo(c)}<p>${esc(c.name === 'Testcup' ? 'Övningscup för att prova anmälan, lottning, spelschema och resultat.' : c.description || 'Egen anmälan, gruppindelning, matcher och slutspel.')}</p><p><strong>${c.id===state.cupId?active.length:'—'} / ${c.max_teams||25}</strong> platser i vald cup</p><div class="cup-data-actions"><button class="btn ${c.id===state.cupId?'':'light'}" data-action="choose-cup" aria-pressed="${c.id===state.cupId}" data-cup="${esc(c.id)}">${c.id===state.cupId?'Vald cup':'Öppna cupen'}</button></div></div></article>`).join('')}</div>${cup?`<article class="cup-data-card draw-group"><div class="standings-group-head"><h3>Anmälan till ${esc(cup.name)}</h3>${statusPill(cup.status)}</div><div class="cup-choice-body">${cup.status==='registration_open'?`<button class="btn" data-action="register-managed-team" data-cup="${esc(cup.id)}">Välj lag att anmäla</button><p class="cup-data-muted">Anmälan blir synlig efter administratörens godkännande. Gräns: ${cup.max_teams||25} lag.</p>`:`<p>Anmälan är ${cup.status==='draft'?'inte öppen ännu':'stängd'}.</p>`}</div></article><article class="cup-data-card draw-group"><div class="standings-group-head"><h3>Lag i ${esc(cup.name)}</h3><span>${state.registrations.length} lag</span></div><ul class="cup-registration-list">${state.registrations.length?state.registrations.map(r=>`<li class="cup-data-row"><div><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong><small>${esc(r.group_name||'Grupp ej tilldelad')}</small>${nextByTeam.has(r.team_id) ? matchPlacement(nextByTeam.get(r.team_id),'Nästa match: ') : ''}</div>${statusPill(r.status)}</li>`).join(''):'<li>Inga lag har anmält sig ännu.</li>'}</ul></article>`:''}`;
   }
-  const matchPlacement = (match, prefix = '') => `<small class="match-placement">${esc(prefix + cupSchedule.matchLocation(match))}</small>`;
+  const matchPlacement = (match, prefix = '') => `<small class="match-placement">${esc(prefix + cupSchedule.matchLocation(match,activeCup()?.field_map))}</small>`;
   function groupSchedule(group) {
     const matches = state.matches.filter(match => match.phase === 'group' && match.group_name === group)
       .sort((a,b) => (Date.parse(a.scheduled_at) || Infinity) - (Date.parse(b.scheduled_at) || Infinity));
@@ -346,7 +342,7 @@
     const names = cupSchedule.planNames(activeCup()?.planned_fields);
     if (match.field_name && !names.includes(match.field_name)) names.push(match.field_name);
     return `<select aria-label="Spelplan" data-schedule-field="${esc(match.id)}"><option value="">Välj plan</option>
-      ${names.map(name => `<option value="${esc(name)}" ${name === match.field_name ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select>`;
+      ${names.map(name => `<option value="${esc(name)}" ${name === match.field_name ? 'selected' : ''}>${esc(cupFieldMap.planLabel(name,activeCup()?.field_map))}</option>`).join('')}</select>`;
   }
 
   function matchHtml(m, admin=false) {
@@ -616,7 +612,7 @@
     dialog.setAttribute('aria-labelledby','editFieldMapTitle');
     dialog.innerHTML = `<header><h2 id="editFieldMapTitle">Placera spelplaner</h2>
       <button type="button" class="btn light" data-close>Stäng</button></header>
-      <p>Välj område och plannummer. Klicka eller tryck för att placera eller flytta planen.</p>
+      <p>Du kan placera planer på både Berghem och Finalplan i samma cup.</p>
       <div data-editor></div><p role="status"></p><button type="button" class="btn" data-save>Spara plankarta</button>`;
     const editor = cupFieldMap.editor(dialog.querySelector('[data-editor]'),
       () => cup.planned_fields ?? 1,cup.field_map);
@@ -636,7 +632,7 @@
           .abortSignal(AbortSignal.timeout(10000));
         if (error) throw error;
         cup.field_map = fieldMap;
-        renderCupInformation();
+        renderAll();
         dialog.close();
         msg('Plankartan sparades.','success');
       } catch {

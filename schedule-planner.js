@@ -21,15 +21,15 @@
     timeZone:'Europe/Stockholm',dateStyle:'short',timeStyle:'short'
   });
   const planNames = count => Array.from({length:Math.min(20,Math.max(1,Number(count)||1))},(_,i) => 'Plan ' + (i+1));
-  const matchLocation = match => [
+  const matchLocation = (match,fieldMap) => [
     match.scheduled_at ? matchDate.format(new Date(match.scheduled_at)) : 'Tid meddelas',
-    match.field_name || 'Plan meddelas'
+    cupFieldMap.planLabel(match.field_name,fieldMap) || 'Plan meddelas'
   ].join(' · ');
   window.cupSchedule = {planNames,matchLocation};
 
   window.renderTeamFixtures = async (target,client,teamId) => {
     const {data,error} = await client.from('cup_matches')
-      .select('scheduled_at,field_name,group_name,round_name,cups(name,status),home:teams!cup_matches_home_team_id_fkey(name),away:teams!cup_matches_away_team_id_fkey(name)')
+      .select('scheduled_at,field_name,group_name,round_name,cups(name,status,field_map),home:teams!cup_matches_home_team_id_fkey(name),away:teams!cup_matches_away_team_id_fkey(name)')
       .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
       .order('scheduled_at',{nullsFirst:false});
     if (!target.isConnected) return;
@@ -47,7 +47,7 @@
       meta.textContent = [match.cups?.name,match.group_name || match.round_name].filter(Boolean).join(' · ');
       const placement = document.createElement('small');
       placement.className = 'match-placement';
-      placement.textContent = matchLocation(match);
+      placement.textContent = matchLocation(match,match.cups?.field_map);
       text.append(title,meta,placement);
       row.append(text);
       target.append(row);
@@ -144,7 +144,7 @@
         tr.querySelector('th').textContent = title;
         const time = tr.querySelector('input');
         const field = tr.querySelector('select');
-        for (const name of planNames(inputs.fields.value)) field.add(new Option(name,name));
+        for (const name of planNames(inputs.fields.value)) field.add(new Option(cupFieldMap.planLabel(name,cup.field_map),name));
         time.value = local(row.time);
         field.value = row.field;
         time.setAttribute('aria-label','Starttid för ' + title);
