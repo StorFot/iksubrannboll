@@ -166,14 +166,17 @@ async function loadSignupTeams() {
   signupTeam.disabled = true;
   signupTeam.replaceChildren(new Option('Välj lag', ''));
   renderSignupChoice();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const {data,error} = await supabaseClient.rpc('signup_teams');
+    const {data,error} = await supabaseClient.rpc('signup_teams').abortSignal(controller.signal);
     if (error) throw error;
     signupTeams = data;
     for (const team of data) signupTeam.add(new Option(team.name,team.id));
   } catch {
     signupTeams = null;
   } finally {
+    clearTimeout(timeout);
     signupLoading = false;
     signupTeam.disabled = !signupTeams?.length;
     renderSignupChoice();
