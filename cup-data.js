@@ -194,6 +194,15 @@
       '<button class="btn light" data-route="matches">Visa spelschema →</button>';
     addDrawControls(root);
   }
+  const cupFieldOverview = id => `<section class="cup-data-panel" id="${id}" hidden>
+    <h2>Spelplaner på Mariehemsängarna</h2><p>Illustrerad översiktskarta · ej skalenlig</p>
+    <div class="field-map-gallery"></div></section>`;
+  function showCupFieldOverview(id,cup) {
+    const overview = document.getElementById(id);
+    const gallery = overview.querySelector('.field-map-gallery');
+    cupFieldMap.show(gallery,cup.field_map,cup.planned_fields ?? 1);
+    overview.hidden = gallery.hidden;
+  }
   function renderCupInformation() {
     const cup = activeCup();
     const date = cup?.event_start_local?.replace('T',' ').slice(0,16);
@@ -201,15 +210,8 @@
       `<article class="card info-connected"><h2>${esc(cup.name)}</h2><p>${statusPill(cup.status)}</p>
       <dl><dt>Datum och första matchstart</dt><dd>${date ? esc(date) + ' (svensk tid)' : 'Meddelas senare'}</dd>
       ${cup.venue_name ? '<dt>Spelplats</dt><dd>' + esc(cup.venue_name) + '</dd>' : ''}
-      <dt>Max antal lag</dt><dd>${cup.max_teams || 25}</dd></dl></article><section class="cup-data-panel" id="cupFieldsOverview" hidden>
-      <h2>Spelplaner på Mariehemsängarna</h2><p>Illustrerad översiktskarta · ej skalenlig</p>
-      <div class="field-map-gallery"></div></section>` : empty('Välj en cup för att se information.'));
-    if (cup) {
-      const overview = document.getElementById('cupFieldsOverview');
-      const gallery = overview.querySelector('.field-map-gallery');
-      cupFieldMap.show(gallery,cup.field_map,cup.planned_fields ?? 1);
-      overview.hidden = gallery.hidden;
-    }
+      <dt>Max antal lag</dt><dd>${cup.max_teams || 25}</dd></dl></article>${cupFieldOverview('cupFieldsOverview')}` : empty('Välj en cup för att se information.'));
+    if (cup) showCupFieldOverview('cupFieldsOverview',cup);
     document.getElementById('contact').innerHTML = cupHeader('Kontakt') + (cup ?
       `<article class="card info-connected"><h2>Arrangör för ${esc(cup.name)}</h2>
       <p>${cup.contact_email ? `<a href="mailto:${encodeURIComponent(cup.contact_email)}">${esc(cup.contact_email)}</a>` : 'Arrangören har ännu inte lagt in en kontaktadress.'}</p>
@@ -313,7 +315,8 @@
         if (id && !nextByTeam.has(id)) nextByTeam.set(id,match);
       }
     }
-    root.innerHTML=`${header}${overview}<div class="cup-data-grid cup-choice-grid">${current.map(c=>`<article class="cup-data-card cup-choice ${c.id === cup?.id ? 'is-selected' : ''}"><div class="standings-group-head"><h3>${esc(c.name)}</h3>${statusPill(c.status)}</div><div class="cup-choice-body"><div class="eyebrow">${c.year}</div>${locationInfo(c)}<p>${esc(c.name === 'Testcup' ? 'Övningscup för att prova anmälan, lottning, spelschema och resultat.' : c.description || 'Egen anmälan, gruppindelning, matcher och slutspel.')}</p><p><strong>${c.id===state.cupId?active.length:'—'} / ${c.max_teams||25}</strong> platser i vald cup</p><div class="cup-data-actions"><button class="btn ${c.id===state.cupId?'':'light'}" data-action="choose-cup" aria-pressed="${c.id===state.cupId}" data-cup="${esc(c.id)}">${c.id===state.cupId?'Vald cup':'Öppna cupen'}</button></div></div></article>`).join('')}</div>${cup?`<article class="cup-data-card draw-group"><div class="standings-group-head"><h3>Anmälan till ${esc(cup.name)}</h3>${statusPill(cup.status)}</div><div class="cup-choice-body">${cup.status==='registration_open'?`<button class="btn" data-action="register-managed-team" data-cup="${esc(cup.id)}">Välj lag att anmäla</button><p class="cup-data-muted">Anmälan blir synlig efter administratörens godkännande. Gräns: ${cup.max_teams||25} lag.</p>`:`<p>Anmälan är ${cup.status==='draft'?'inte öppen ännu':'stängd'}.</p>`}</div></article><article class="cup-data-card draw-group"><div class="standings-group-head"><h3>Lag i ${esc(cup.name)}</h3><span>${state.registrations.length} lag</span></div><ul class="cup-registration-list">${state.registrations.length?state.registrations.map(r=>`<li class="cup-data-row"><div><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong><small>${esc(r.group_name||'Grupp ej tilldelad')}</small>${nextByTeam.has(r.team_id) ? matchPlacement(nextByTeam.get(r.team_id),'Nästa match: ') : ''}</div>${statusPill(r.status)}</li>`).join(''):'<li>Inga lag har anmält sig ännu.</li>'}</ul></article>`:''}`;
+    root.innerHTML=`${header}${overview}<div class="cup-data-grid cup-choice-grid">${current.map(c=>`<article class="cup-data-card cup-choice ${c.id === cup?.id ? 'is-selected' : ''}"><div class="standings-group-head"><h3>${esc(c.name)}</h3>${statusPill(c.status)}</div><div class="cup-choice-body"><div class="eyebrow">${c.year}</div>${locationInfo(c)}<p>${esc(c.name === 'Testcup' ? 'Övningscup för att prova anmälan, lottning, spelschema och resultat.' : c.description || 'Egen anmälan, gruppindelning, matcher och slutspel.')}</p><p><strong>${c.id===state.cupId?active.length:'—'} / ${c.max_teams||25}</strong> platser i vald cup</p><div class="cup-data-actions"><button class="btn ${c.id===state.cupId?'':'light'}" data-action="choose-cup" aria-pressed="${c.id===state.cupId}" data-cup="${esc(c.id)}">${c.id===state.cupId?'Vald cup':'Öppna cupen'}</button></div></div></article>`).join('')}</div>${cup?`<article class="cup-data-card draw-group"><div class="standings-group-head"><h3>Anmälan till ${esc(cup.name)}</h3>${statusPill(cup.status)}</div><div class="cup-choice-body">${cup.status==='registration_open'?`<button class="btn" data-action="register-managed-team" data-cup="${esc(cup.id)}">Välj lag att anmäla</button><p class="cup-data-muted">Anmälan blir synlig efter administratörens godkännande. Gräns: ${cup.max_teams||25} lag.</p>`:`<p>Anmälan är ${cup.status==='draft'?'inte öppen ännu':'stängd'}.</p>`}</div></article>${cupFieldOverview('registrationFieldsOverview')}<article class="cup-data-card draw-group"><div class="standings-group-head"><h3>Lag i ${esc(cup.name)}</h3><span>${state.registrations.length} lag</span></div><ul class="cup-registration-list">${state.registrations.length?state.registrations.map(r=>`<li class="cup-data-row"><div><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong><small>${esc(r.group_name||'Grupp ej tilldelad')}</small>${nextByTeam.has(r.team_id) ? matchPlacement(nextByTeam.get(r.team_id),'Nästa match: ') : ''}</div>${statusPill(r.status)}</li>`).join(''):'<li>Inga lag har anmält sig ännu.</li>'}</ul></article>`:''}`;
+    if (cup) showCupFieldOverview('registrationFieldsOverview',cup);
   }
   const matchPlacement = (match, prefix = '') => `<small class="match-placement">${esc(prefix + cupSchedule.matchLocation(match,activeCup()?.field_map))}</small>`;
   function groupSchedule(group) {
