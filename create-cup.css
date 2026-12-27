@@ -18,3 +18,30 @@
 .connected-post p{white-space:pre-wrap;overflow-wrap:anywhere}
 .connected-post img{display:block;width:100%;max-height:320px;object-fit:contain;margin:10px 0}
 [data-profile-photo] img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+.field-map-layout{display:grid;grid-template-columns:minmax(0,200px) minmax(0,530px);gap:18px;align-items:start}
+.field-map-controls{display:grid;gap:12px;align-content:start}
+.field-map-controls label{display:grid;gap:5px;font-weight:650;font-size:13px}
+.field-map-controls select{width:100%;min-width:0}
+.field-map-controls button{justify-self:start}
+.field-map-status,.field-map-caption{margin:0;color:#57504b;font-size:12px}
+.field-map-caption{margin-top:7px}
+.field-map-surface{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;background:#344631}
+.field-map-surface img{display:block;width:100%;height:100%;object-fit:contain;user-select:none}
+.field-map-target{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;background:transparent;color:transparent;cursor:crosshair;touch-action:manipulation}
+.field-map-target:focus-visible{outline:3px solid white;outline-offset:-5px}
+.field-map-angle{grid-column:1/-1}
+.field-map-angle input[type=range]{width:100%;margin:0;padding:0;border:0;accent-color:#b84316}
+.field-map-angle span span{font-variant-numeric:tabular-nums}
+.field-map-pin{position:absolute;z-index:2;display:grid;place-items:center;width:34px;height:58px;transform:translate(-50%,-50%);pointer-events:none}
+.field-map-arrow{position:absolute;inset:0;filter:drop-shadow(0 2px 3px #000a)}
+.field-map-arrow::before,.field-map-arrow::after{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%);background:#fffaf0}
+.field-map-arrow::after{inset:3px 4px 8px;background:#1d353f}
+.field-map-pin[data-active] .field-map-arrow::after{background:#b84316}
+.field-map-number{position:relative;display:grid;place-items:center;min-width:21px;height:21px;padding:0 3px;background:#18242b;border-radius:20px;color:white;font-size:12px;font-weight:750}
+.field-map-figure{margin:0;min-width:0}
+.field-map-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),380px));gap:16px;margin-top:18px}
+.field-map-gallery[hidden]{display:none}
+@media(max-width:620px){.field-map-layout{grid-template-columns:minmax(0,1fr);gap:10px}.field-map-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}}
+.field-map-dialog{width:min(820px,94vw);box-sizing:border-box}
+.field-map-dialog .field-map-controls select{margin-top:0}

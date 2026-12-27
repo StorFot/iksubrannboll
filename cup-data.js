@@ -203,7 +203,15 @@
       `<article class="card info-connected"><h2>${esc(cup.name)}</h2><p>${statusPill(cup.status)}</p>
       <dl><dt>Datum och första matchstart</dt><dd>${date ? esc(date) + ' (svensk tid)' : 'Meddelas senare'}</dd>
       <dt>Spelplats</dt><dd>${esc(cup.venue_name || 'Meddelas senare')}</dd>
-      <dt>Max antal lag</dt><dd>${cup.max_teams || 25}</dd></dl>${map}</article>` : empty('Välj en cup för att se information.'));
+      <dt>Max antal lag</dt><dd>${cup.max_teams || 25}</dd></dl>${map}</article><section class="cup-data-panel" id="cupFieldsOverview" hidden>
+      <h2>Spelplaner på Mariehemsängarna</h2><p>Illustrerad översiktskarta · ej skalenlig</p>
+      <div class="field-map-gallery"></div></section>` : empty('Välj en cup för att se information.'));
+    if (cup) {
+      const overview = document.getElementById('cupFieldsOverview');
+      const gallery = overview.querySelector('.field-map-gallery');
+      cupFieldMap.show(gallery,cup.field_map,cup.planned_fields ?? 1);
+      overview.hidden = gallery.hidden;
+    }
     document.getElementById('contact').innerHTML = cupHeader('Kontakt') + (cup ?
       `<article class="card info-connected"><h2>Arrangör för ${esc(cup.name)}</h2>
       <p>${cup.contact_email ? `<a href="mailto:${encodeURIComponent(cup.contact_email)}">${esc(cup.contact_email)}</a>` : 'Arrangören har ännu inte lagt in en kontaktadress.'}</p>
@@ -492,6 +500,7 @@
       <form class="cup-data-form" data-form="cup-fields" data-cup="${esc(cup.id)}">
         <label>Antal spelplaner<input type="number" name="fields" min="1" max="20" value="${cup.planned_fields ?? 1}" required></label>
         <button class="btn light">Spara antal planer</button></form>
+      <button class="btn light" type="button" data-action="edit-field-map">Placera planer på kartan</button>
       <p>Förhandsgranska tider och planer för gruppspelet. Förvalet är 2 × 12 minuter och 30 minuter mellan matchstarter.</p>
       ${state.matches.some(m => m.phase === 'group' && m.result_status === 'pending' && m.home_team_id && m.away_team_id)
         ? '<button class="btn" data-action="plan-schedule">Planera matchtider</button>'
@@ -601,6 +610,43 @@
     else msg(generated ? 'Resultatet sparades och cupens slutspelsträd skapades.' : 'Resultatet sparades.','success');
   }
 
+  function editFieldMap(cup) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'connected-editor field-map-dialog';
+    dialog.setAttribute('aria-labelledby','editFieldMapTitle');
+    dialog.innerHTML = `<header><h2 id="editFieldMapTitle">Placera spelplaner</h2>
+      <button type="button" class="btn light" data-close>Stäng</button></header>
+      <p>Välj område och plannummer. Klicka eller tryck för att placera eller flytta planen.</p>
+      <div data-editor></div><p role="status"></p><button type="button" class="btn" data-save>Spara plankarta</button>`;
+    const editor = cupFieldMap.editor(dialog.querySelector('[data-editor]'),
+      () => cup.planned_fields ?? 1,cup.field_map);
+    const save = dialog.querySelector('[data-save]');
+    const close = dialog.querySelector('[data-close]');
+    const status = dialog.querySelector('[role=status]');
+    close.onclick = () => dialog.close();
+    dialog.onclose = () => { dialog.remove(); document.querySelector('[data-action="edit-field-map"]')?.focus(); };
+    dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
+    save.onclick = async () => {
+      if (!isAdmin() || state.cupId !== cup.id) return;
+      save.disabled = close.disabled = true;
+      status.textContent = 'Sparar plankartan…';
+      const fieldMap = editor.value();
+      try {
+        const {error} = await supabaseClient.from('cups').update({field_map:fieldMap}).eq('id',cup.id)
+          .abortSignal(AbortSignal.timeout(10000));
+        if (error) throw error;
+        cup.field_map = fieldMap;
+        renderCupInformation();
+        dialog.close();
+        msg('Plankartan sparades.','success');
+      } catch {
+        status.textContent = 'Kunde inte spara plankartan. Försök igen.';
+      } finally { save.disabled = close.disabled = false; }
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   function scoreDialog(matchId){
     const match=state.matches.find(x=>x.id===matchId);if(!match)return;
     const home=state.teams.get(match.home_team_id)?.name||'Hemmalag',away=state.teams.get(match.away_team_id)?.name||'Bortalag';
@@ -620,6 +666,11 @@
     const routeButton=event.target.closest('[data-route]');if(routeButton){route(routeButton.dataset.route);return;}
     const button=event.target.closest('[data-action]');if(!button)return;
     const action=button.dataset.action;
+    if (action === 'edit-field-map') {
+      const cup = activeCup();
+      if (isAdmin() && cup && loadedCupId === cup.id) editFieldMap(cup);
+      return;
+    }
     if (action === 'refresh-cup') { if (state.cups.length) await refresh(); else await loadCupData(); return; }
     if (action === 'download-cup-pdf' || action === 'publish-cup-pdf') {
       button.disabled = true;

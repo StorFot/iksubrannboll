@@ -6,6 +6,9 @@
   let map, marker, mapLoading = false;
   const isOrganizer = () => ['cup_admin','super_admin'].includes(window.teamAppContext?.().role);
   const number = field => field.value === '' ? null : Number(field.value);
+  const fieldEditor = cupFieldMap.editor(page.querySelector('#createCupFieldMap'),
+    () => Math.min(20,Math.max(1,Math.floor(number(fields.fields) || 1))));
+  fields.fields.addEventListener('input',fieldEditor.syncCount);
 
   function syncPin() {
     if (!map) return;
@@ -63,6 +66,7 @@
       status.textContent = 'Ange ett namn, minst lika långt intervall som matchlängd och båda GPS-koordinaterna om du vill ange en plats.';
       return;
     }
+    const fieldMap = fieldEditor.value();
     const start = fields.date.value + 'T' + fields.start.value;
     const submit = form.querySelector('button[type=submit]');
     submit.disabled = true;
@@ -75,17 +79,19 @@
         planned_interval:interval,planned_fields:number(fields.fields),
         planned_lunch_start:fields.lunchStart.value,planned_lunch_minutes:number(fields.lunchMinutes),
         venue_name:fields.venue.value.trim() || null,venue_lat:lat,venue_lon:lon,
-        contact_email:fields.contact.value.trim() || null
+        contact_email:fields.contact.value.trim() || null,
+        ...(Object.keys(fieldMap).length ? {field_map:fieldMap} : {})
       });
       if (error) throw error;
       form.reset();
+      fieldEditor.reset();
       syncPin();
       status.textContent = name + ' är skapad. ' +
         'Du hittar cupen i Arrangörsadmin.';
       document.dispatchEvent(new Event('season-cups-updated'));
     } catch (error) {
       status.textContent = error.code === '23505' ? 'En cup med det namnet finns redan för det året.'
-        : ['PGRST204','42703'].includes(error.code) ? 'Kör create-cup.sql i Supabase för att aktivera cupformuläret.'
+        : ['PGRST204','42703'].includes(error.code) ? 'Cupformuläret behöver databasmigreringarna create-cup.sql och cup-field-map.sql.'
         : 'Kunde inte skapa cupen. ' + (error.message || 'Försök igen.');
     } finally { submit.disabled = false; }
   };
