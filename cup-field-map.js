@@ -166,7 +166,60 @@ const cupFieldMap = (() => {
     };
   }
 
-  function show(root, fieldMap, count) {
+  async function downloadMap(image,points,filename) {
+    image.loading = 'eager';
+    await image.decode();
+    const canvas = element('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    if (!context) throw Error('Bilden kunde inte skapas.');
+    context.drawImage(image,0,0);
+    const scale = canvas.width / 460;
+    const orange = getComputedStyle(image).getPropertyValue('--site-orange').trim() || '#ff581c';
+    const triangle = (halfWidth,top,bottom,color) => {
+      context.fillStyle = color;
+      context.beginPath();
+      context.moveTo(-halfWidth,top);
+      context.lineTo(halfWidth,top);
+      context.lineTo(0,bottom);
+      context.closePath();
+      context.fill();
+    };
+    for (const [plan,point] of points) {
+      context.save();
+      context.translate(point.x * canvas.width / 1000,point.y * canvas.height / 1000);
+      context.scale(scale,scale);
+      context.save();
+      context.rotate((point.angle ?? 0) * Math.PI / 180);
+      triangle(20,-34,34,'#fffaf0');
+      triangle(16,-31,26,orange);
+      context.restore();
+      context.fillStyle = '#18242b';
+      context.beginPath();
+      context.arc(0,0,11,0,2 * Math.PI);
+      context.fill();
+      context.fillStyle = 'white';
+      context.font = 'bold 12px sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(String(plan),0,0);
+      context.restore();
+    }
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+    if (!blob) throw Error('Bilden kunde inte skapas.');
+    const url = URL.createObjectURL(blob);
+    const link = element('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),60000);
+  }
+
+  function show(root, fieldMap, count, cupName) {
+    const filePrefix = (cupName || 'cup').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'cup';
     root.replaceChildren();
     for (const area of names) {
       const points = Object.entries(fieldMap || {})
@@ -178,8 +231,26 @@ const cupFieldMap = (() => {
       const figure = element('figure','','field-map-figure');
       const surface = map(area);
       drawPins(surface,points);
-      figure.append(surface,element('figcaption',areas[area].name + ' · ' +
-        points.map(([plan]) => 'Plan ' + plan).join(', '),'field-map-caption'));
+      const caption = element('figcaption',areas[area].name + ' · ' +
+        points.map(([plan]) => 'Plan ' + plan).join(', '),'field-map-caption');
+      const download = button('Ladda ner plankarta');
+      download.setAttribute('aria-label','Ladda ner plankarta för ' + areas[area].label);
+      const status = element('span','','field-map-caption');
+      status.setAttribute('role','status');
+      const actions = element('div','','field-map-download');
+      actions.append(download,status);
+      caption.append(actions);
+      download.onclick = async () => {
+        download.disabled = true;
+        status.textContent = '';
+        try {
+          await downloadMap(surface.querySelector('img'),points,
+            `${filePrefix}-${areas[area].label.toLowerCase()}-plankarta.png`);
+        } catch {
+          status.textContent = 'Kartan kunde inte laddas ner. Försök igen.';
+        } finally { download.disabled = false; }
+      };
+      figure.append(surface,caption);
       root.append(figure);
     }
     root.hidden = !root.childElementCount;

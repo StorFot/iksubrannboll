@@ -45,3 +45,4 @@
 .field-map-dialog .field-map-controls select{margin-top:0}
 .cup-edit-dialog .cup-create-check[hidden]{display:none}
 .cup-edit-dialog .cup-create-check input{display:inline;width:auto;margin-right:5px}
+.field-map-download{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}

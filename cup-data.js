@@ -200,7 +200,7 @@
   function showCupFieldOverview(id,cup) {
     const overview = document.getElementById(id);
     const gallery = overview.querySelector('.field-map-gallery');
-    cupFieldMap.show(gallery,cup.field_map,cup.planned_fields ?? 1);
+    cupFieldMap.show(gallery,cup.field_map,cup.planned_fields ?? 1,cup.name);
     overview.hidden = gallery.hidden;
   }
   function renderCupInformation() {
