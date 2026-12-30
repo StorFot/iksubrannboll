@@ -65,25 +65,24 @@
 #cups .cup-choice .eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #cups .cup-choice .cup-data-pill{letter-spacing:normal;text-transform:none}
 
-.playoff-scroll{overflow-x:auto;padding:6px 1px 12px;scrollbar-color:#b9a79a #f4ede7}
-.playoff-tree{--unit:68px;--line:#b8a89b;display:grid;grid-template-columns:repeat(var(--round-gaps),minmax(120px,1fr) 20px) minmax(120px,1fr);grid-template-rows:auto repeat(var(--slot-rows),var(--unit));padding:12px;background:#f7f2ed;border-radius:12px}
+.playoff-scroll{overflow-x:auto;padding:6px 1px 12px;scrollbar-color:#78818d #242a33}
+.playoff-tree{--unit:62px;--line:#87929f;display:grid;grid-template-columns:repeat(var(--round-gaps),minmax(140px,1fr) 32px) minmax(140px,1fr);grid-template-rows:auto repeat(var(--slot-rows),var(--unit));padding:14px 14px 12px;border-top:4px solid var(--site-orange);background:repeating-linear-gradient(135deg,#fff1 0 1px,transparent 1px 5px) top/100% 14px no-repeat,#131922;border-radius:10px}
 .playoff-tree[data-final-only]{grid-template-columns:minmax(0,240px);justify-content:center}
-.playoff-tree h3{grid-row:1;margin:0;text-align:center;padding:4px 2px;color:var(--action);font-size:12px}
+.playoff-tree h3{grid-row:1;margin:0;text-align:left;padding:9px 5px;color:#e3e7ed;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .playoff-tree .playoff-card{align-self:start;z-index:1;transform:translateY(-50%)}
-#table .playoff-card.cup-data-game{margin:0;padding:7px;min-width:0;background:#fff;border:1px solid #e6d8cb;border-top:3px solid var(--site-orange);box-shadow:0 2px 6px #4e291510}
-.playoff-card .cup-data-playoff-slot{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:23px;margin:2px 0;padding:3px 4px;background:#f7f3ef}
+#table .playoff-card.cup-data-game{margin:0;padding:4px;min-width:0;background:#1a222e;border:1px solid #3b4656;border-radius:8px;box-shadow:0 3px 8px #0005}
+.playoff-card .cup-data-playoff-slot{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:23px;margin:2px 0;padding:3px 6px;background:#2c3949;color:#fff;font-weight:700;border-radius:5px}
 .playoff-team{min-width:0;display:inline-flex;align-items:center;gap:4px;overflow-wrap:anywhere}
 .playoff-team team-logo:empty{display:none}
 .playoff-card .playoff-team span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.playoff-score{color:#5c5148;font-variant-numeric:tabular-nums}
-.playoff-score.playoff-winner{color:var(--action);text-decoration:underline;text-underline-offset:2px}
-#table .playoff-card .match-placement{font-size:10px;margin-top:3px;line-height:1.15}
-#table .playoff-card .bracket-status{width:max-content;padding:1px 5px;margin-top:3px;font-size:10px}
+.playoff-score{color:#e0e6ef;font-variant-numeric:tabular-nums}
+.playoff-score.playoff-winner{color:#ff946a}
+#table .playoff-card .match-placement{color:#c6d0dc;font-size:10px;margin-top:3px;line-height:1.15}
+#table .playoff-card .bracket-status{width:max-content;padding:1px 5px;margin-top:3px;font-size:10px;color:#dce5ef;background:#303c4c}
 .playoff-connector{--shift:calc(var(--offset)*var(--unit));position:relative;align-self:start;height:0;color:var(--line)}
 .playoff-connector::before,.playoff-connector::after,.playoff-connector i{content:"";position:absolute;background:currentColor}
 .playoff-connector::before{left:0;top:0;width:50%;height:2px}
 .playoff-connector::after{right:0;top:var(--shift);width:50%;height:2px}
 .playoff-connector i{left:50%;top:min(0px,var(--shift));width:2px;height:calc(max(var(--shift),-1 * var(--shift)) + 2px)}
-.playoff-connector-right::before{left:auto;right:0}
-.playoff-connector-right::after{right:auto;left:0}
-.playoff-tree:not([data-final-only]){box-sizing:border-box;min-width:calc((var(--round-gaps) + 1)*120px + var(--round-gaps)*20px + 24px)}
+.playoff-tree:not([data-final-only]){box-sizing:border-box;min-width:calc((var(--round-gaps) + 1)*140px + var(--round-gaps)*32px + 28px)}
+#table .playoff-card[data-final]{border-color:#ff8251;border-left-width:3px}

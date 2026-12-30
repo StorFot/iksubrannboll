@@ -404,29 +404,26 @@
       </section>`).join('');
     }
 
-    const slotRows = 2 ** Math.max(1,rounds - 1);
+    const slotRows = 2 ** rounds;
     const locations = new Map();
     const headings = new Map();
     const cards = matches.map(match => {
       const round = match.playoff_round;
-      const slots = 2 ** (rounds - round);
-      const right = round < rounds && match.bracket_position > slots / 2;
-      const position = match.bracket_position - (right ? slots / 2 : 0);
-      const column = 2 * (right ? 2 * rounds - round - 1 : round - 1) + 1;
-      const row = round === rounds ? slotRows / 2 : (2 * position - 1) * (slotRows / slots);
-      locations.set(`${round}:${match.bracket_position}`,{column,row,right});
+      const column = 2 * round - 1;
+      const row = (2 * match.bracket_position - 1) * 2 ** (round - 1);
+      locations.set(`${round}:${match.bracket_position}`,{column,row});
       headings.set(column,playoffRound(match));
-      return playoffCard(match,`style="grid-column:${column};grid-row:${row + 2}" data-bracket-round="${round}"`);
+      return playoffCard(match,`style="grid-column:${column};grid-row:${row + 2}" data-bracket-round="${round}"${round === rounds ? " data-final" : ""}`);
     });
     const lines = matches.map(match => {
       const from = locations.get(`${match.playoff_round}:${match.bracket_position}`);
       const to = locations.get(`${match.playoff_round + 1}:${Math.ceil(match.bracket_position / 2)}`);
       if (!to) return '';
-      return `<span aria-hidden="true" class="playoff-connector${from.right ? ' playoff-connector-right' : ''}"
+      return `<span aria-hidden="true" class="playoff-connector"
         style="grid-column:${(from.column + to.column) / 2};grid-row:${from.row + 2};--offset:${to.row - from.row}"><i></i></span>`;
     });
     return `<div class="playoff-scroll" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled vid behov">
-      <div class="playoff-tree" style="--round-gaps:${2 * rounds - 2};--slot-rows:${slotRows}"${rounds === 1 ? ' data-final-only' : ''}>
+      <div class="playoff-tree" style="--round-gaps:${rounds - 1};--slot-rows:${slotRows}"${rounds === 1 ? ' data-final-only' : ''}>
         ${[...headings].map(([col,label]) => `<h3 style="grid-column:${col}">${esc(label)}</h3>`).join('')}
         ${lines.join('')}${cards.join('')}
       </div></div>`;
