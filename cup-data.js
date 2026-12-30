@@ -361,11 +361,14 @@
     const slots=m.phase==='playoff'&&admin&&m.result_status==='pending'?`<div class="cup-data-match-editor"><span class="cup-data-muted">Dra platser för att ändra seedning:</span>${playoffSlot(m,'home')}${playoffSlot(m,'away')}</div>`:'';
     return `<div class="cup-data-row" data-match-row="${esc(m.id)}"><div><strong>${teamLogos.html(m.home_team_id)}${esc(home)}${inactiveNote(m.home_team_id)} <span class="cup-data-muted">mot</span> ${teamLogos.html(m.away_team_id)}${esc(away)}${inactiveNote(m.away_team_id)}</strong><small>${esc(m.round_name||m.group_name||'Match')}</small>${matchPlacement(m)}</div><div class="cup-data-inline"><span class="cup-data-score">${score}</span>${statusPill(m.result_status)}${m.result_status==='pending'&&m.home_team_id&&m.away_team_id&&window.canReportForMatch?.(m)?`<button class="btn light" data-action="report" data-match="${esc(m.id)}">Rapportera</button>`:''}</div>${edit}${slots}</div>`;
   }
-  function playoffSlot(match,side){
+  function playoffSlot(match,side,showScore=false){
     const teamId=side==='home'?match.home_team_id:match.away_team_id;
     const name=teamId?state.teams.get(teamId)?.name||'Lag':'Friplats';
     const editable=isAdmin()&&match.result_status==='pending';
-    return `<span class="cup-data-playoff-slot ${editable?'editable':''}" draggable="${editable?'true':'false'}" data-playoff-match="${esc(match.id)}" data-playoff-side="${side}" data-team-id="${esc(teamId||'')}">${teamLogos.html(teamId)}${esc(name)}</span>`;
+    const score = side === 'home' ? match.home_score : match.away_score;
+    const opponent = side === 'home' ? match.away_score : match.home_score;
+    const confirmed = showScore && match.result_status === 'confirmed' && score != null;
+    return `<span class="cup-data-playoff-slot ${editable?'editable':''}" draggable="${editable?'true':'false'}" data-playoff-match="${esc(match.id)}" data-playoff-side="${side}" data-team-id="${esc(teamId||'')}"><span class="playoff-team">${teamLogos.html(teamId)}<span>${esc(name)}</span></span>${confirmed? `<strong class="playoff-score${score > opponent ? ' playoff-winner' : ''}">${esc(score)}</strong>` : ''}</span>`;
   }
   function renderMatches(filter = 'all') {
     const root=document.getElementById('matches'); if(!root)return;
@@ -381,14 +384,61 @@
         `<button class="${filter === id ? 'active' : ''}" aria-pressed="${filter === id}" data-action="filter-matches" data-filter="${id}">${label}</button>`).join('')}</div>
         <div id="cupMatchList">${content}</div>`;
   }
+  function playoffCard(match, position = '') {
+    return `<div class="cup-data-game playoff-card" ${position}>
+      ${playoffSlot(match,'home',true)}${playoffSlot(match,'away',true)}
+      ${match.scheduled_at || match.field_name ? matchPlacement(match) : ''}
+      ${match.result_status === 'confirmed' ? '' : `<small class="bracket-status">${esc(statusText(match.result_status))}</small>`}
+    </div>`;
+  }
+
+  function renderPlayoffBracket(matches) {
+    if (!matches.length) return empty('Slutspelsträdet skapas när alla gruppmatcher har bekräftade resultat.');
+    const rounds = Math.max(...matches.map(match => Number(match.playoff_round)));
+    const valid = Number.isInteger(rounds) && rounds >= 1 && rounds <= 6 &&
+      matches.every(({playoff_round:round,bracket_position:position}) =>
+        Number.isInteger(round) && round >= 1 && Number.isInteger(position) && position >= 1 && position <= 2 ** (rounds - round));
+    if (!valid) {
+      return [...new Set(matches.map(playoffRound))].map(round => `<section class="cup-data-round">
+        <h3>${esc(round)}</h3>${matches.filter(match => playoffRound(match) === round).map(match => playoffCard(match)).join('')}
+      </section>`).join('');
+    }
+
+    const slotRows = 2 ** Math.max(1,rounds - 1);
+    const locations = new Map();
+    const headings = new Map();
+    const cards = matches.map(match => {
+      const round = match.playoff_round;
+      const slots = 2 ** (rounds - round);
+      const right = round < rounds && match.bracket_position > slots / 2;
+      const position = match.bracket_position - (right ? slots / 2 : 0);
+      const column = 2 * (right ? 2 * rounds - round - 1 : round - 1) + 1;
+      const row = round === rounds ? slotRows / 2 : (2 * position - 1) * (slotRows / slots);
+      locations.set(`${round}:${match.bracket_position}`,{column,row,right});
+      headings.set(column,playoffRound(match));
+      return playoffCard(match,`style="grid-column:${column};grid-row:${row + 2}" data-bracket-round="${round}"`);
+    });
+    const lines = matches.map(match => {
+      const from = locations.get(`${match.playoff_round}:${match.bracket_position}`);
+      const to = locations.get(`${match.playoff_round + 1}:${Math.ceil(match.bracket_position / 2)}`);
+      if (!to) return '';
+      return `<span aria-hidden="true" class="playoff-connector${from.right ? ' playoff-connector-right' : ''}"
+        style="grid-column:${(from.column + to.column) / 2};grid-row:${from.row + 2};--offset:${to.row - from.row}"><i></i></span>`;
+    });
+    return `<div class="playoff-scroll" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled vid behov">
+      <div class="playoff-tree" style="--round-gaps:${2 * rounds - 2};--slot-rows:${slotRows}"${rounds === 1 ? ' data-final-only' : ''}>
+        ${[...headings].map(([col,label]) => `<h3 style="grid-column:${col}">${esc(label)}</h3>`).join('')}
+        ${lines.join('')}${cards.join('')}
+      </div></div>`;
+  }
+
   function renderTables() {
     const root=document.getElementById('table'); if(!root)return;
     const groups=[...new Set(state.standings.map(s=>s.group_name).filter(Boolean))].sort();
     const qualifying = group => state.advancement.find(entry => entry.group_name === group)?.teams_qualifying ?? 2;
     const tables=groups.map(g=>`<div class="cup-data-panel standings-group"><div class="standings-group-head"><h3>${esc(g)}</h3><span>${qualifying(g)} går vidare</span></div><div class="cup-data-table-wrap"><table class="cup-data-table"><thead><tr><th>#</th><th>Lag</th><th>SM</th><th>V</th><th>F</th><th>Gjorda</th><th>Insläppta</th><th>Poäng</th></tr></thead><tbody>${state.standings.filter(s=>s.group_name===g).map(s=>`<tr class="${s.group_position <= qualifying(g) ? 'qualifying' : ''}"><td><span class="rank">${s.group_position}</span></td><td>${teamLogos.html(s.team_id)}${esc(s.team_name)}</td><td>${s.played}</td><td>${s.wins}</td><td>${s.losses}</td><td>${s.points_for}</td><td>${s.points_against}</td><td><strong class="points">${s.points}</strong></td></tr>`).join('')}</tbody></table></div>${groupSchedule(g)}</div>`).join('');
     const playoff=playoffMatches();
-    const rounds=[...new Set(playoff.map(playoffRound))];
-    const bracket=playoff.length?`<div class="cup-data-bracket" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled">${rounds.map(r=>`<section class="cup-data-round"><h3>${esc(r)}</h3>${playoff.filter(m=>playoffRound(m)===r).map(m=>`<div class="cup-data-game">${playoffSlot(m,'home')}${playoffSlot(m,'away')}${matchPlacement(m)}<small class="bracket-status ${m.result_status === 'confirmed' ? 'confirmed' : ''}">${m.result_status==='confirmed'?`${m.home_score} – ${m.away_score}`:statusText(m.result_status)}</small></div>`).join('')}</section>`).join('')}</div>`:empty('Slutspelsträdet skapas när alla gruppmatcher har bekräftade resultat.');
+    const bracket=renderPlayoffBracket(playoff);
     const adminSettings=isAdmin()&&groups.length?`<div class="cup-data-panel"><h2>Slutspelsplatser</h2><p>Välj hur många lag som går vidare från varje grupp.</p>${groups.map(g=>{const a=state.advancement.find(x=>x.group_name===g);return `<div class="cup-data-row"><strong>${esc(g)}</strong><div class="cup-data-inline"><input type="number" min="1" max="25" value="${a?.teams_qualifying||2}" data-qualifiers="${esc(g)}"><span class="cup-data-muted">lag vidare</span></div></div>`}).join('')}<button class="btn" data-action="save-qualifiers">Spara platser per grupp</button> <button class="btn light" data-action="generate-playoffs">Skapa/uppdatera slutspel</button></div>`:'';
     const completed = state.matches.filter(m => m.phase === 'group' && m.result_status === 'confirmed').length;
     const matches = state.matches.filter(m => m.phase === 'group').length;
