@@ -67,7 +67,7 @@
 
 .playoff-scroll{overflow-x:auto;padding:6px 1px 12px;scrollbar-color:#879eae #232d3b}
 .playoff-tree{
-  --unit:74px;--line:#b6c4d4;--card-width:172px;--column-gap:35px;
+  --unit:66px;--line:#b6c4d4;--card-width:172px;--column-gap:35px;
   display:grid;grid-template-columns:repeat(var(--round-gaps),minmax(var(--card-width),1fr) var(--column-gap)) minmax(var(--card-width),1fr);
   grid-template-rows:auto repeat(var(--slot-rows),var(--unit));box-sizing:border-box;padding:16px;
   background:linear-gradient(165deg,#242f40,#111822 70%);border-top:4px solid var(--site-orange);border-radius:12px
@@ -110,3 +110,13 @@
   clip-path:polygon(0 37.5%,calc(100% - 6px) 37.5%,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,calc(100% - 6px) 62.5%,0 62.5%)
 }
 .playoff-connector i{left:50%;top:min(0px,var(--shift));width:2px;height:calc(max(var(--shift),-1 * var(--shift)) + 2px)}
+
+.playoff-view-picker{display:none}
+@media (max-width:760px){
+  .playoff-view-picker{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:700}
+  .playoff-view-picker select{min-width:0;min-height:44px}
+  .playoff-tree[data-round-view]{min-width:0;display:grid;grid-template:none;gap:8px;padding:8px}
+  .playoff-tree[data-round-view] :is(h3,.playoff-connector,.playoff-card:not([data-round-visible])){display:none}
+  .playoff-tree[data-round-view] .playoff-card[data-round-visible]{grid-area:auto!important;transform:none;width:auto}
+  .playoff-tree[data-round-view] .playoff-team span{display:block;overflow:visible}
+}

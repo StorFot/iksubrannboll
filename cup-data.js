@@ -393,6 +393,7 @@
     </div>`;
   }
 
+  let playoffView = {};
   function renderPlayoffBracket(matches) {
     if (!matches.length) return empty('Slutspelsträdet skapas när alla gruppmatcher har bekräftade resultat.');
     const rounds = Math.max(...matches.map(match => Number(match.playoff_round)));
@@ -405,6 +406,9 @@
       </section>`).join('');
     }
 
+    const availableRounds = [...new Set(matches.map(match => String(match.playoff_round)))];
+    const savedView = playoffView.cupId === state.cupId ? playoffView.round : '';
+    const selected = availableRounds.includes(savedView) || savedView === 'all' ? savedView : availableRounds[0];
     const slotRows = 2 ** rounds;
     const locations = new Map();
     const headings = new Map();
@@ -414,7 +418,7 @@
       const row = (2 * match.bracket_position - 1) * 2 ** (round - 1);
       locations.set(`${round}:${match.bracket_position}`,{column,row});
       headings.set(column,playoffRound(match));
-      return playoffCard(match,`style="grid-column:${column};grid-row:${row + 2}" data-bracket-round="${round}"${round === rounds ? " data-final" : ""}`);
+      return playoffCard(match,`style="grid-column:${column};grid-row:${row + 2}" data-bracket-round="${round}"${String(round) === selected ? " data-round-visible" : ""}${round === rounds ? " data-final" : ""}`);
     });
     const lines = matches.map(match => {
       const from = locations.get(`${match.playoff_round}:${match.bracket_position}`);
@@ -423,8 +427,16 @@
       return `<span aria-hidden="true" class="playoff-connector"
         style="grid-column:${(from.column + to.column) / 2};grid-row:${from.row + 2};--offset:${to.row - from.row}"><i></i></span>`;
     });
-    return `<div class="playoff-scroll" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled vid behov">
-      <div class="playoff-tree" style="--round-gaps:${rounds - 1};--slot-rows:${slotRows}"${rounds === 1 ? ' data-final-only' : ''}>
+    const controls = availableRounds.length > 1 ? `<label class="playoff-view-picker">Visa
+      <select class="select" data-playoff-view aria-controls="playoff-view">
+        ${[...headings].map(([col,label]) => {
+          const value = String((col + 1) / 2);
+          return `<option value="${value}"${selected === value ? ' selected' : ''}>${esc(label)}</option>`;
+        }).join('')}
+        <option value="all"${selected === 'all' ? ' selected' : ''}>Hela trädet</option>
+      </select></label>` : '';
+    return `${controls}<div id="playoff-view" class="playoff-scroll" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled vid behov">
+      <div class="playoff-tree"${selected !== 'all' ? ' data-round-view' : ''} style="--round-gaps:${rounds - 1};--slot-rows:${slotRows}"${rounds === 1 ? ' data-final-only' : ''}>
         ${[...headings].map(([col,label]) => `<h3 style="grid-column:${col}"${col === 2 * rounds - 1 ? ' data-final-heading' : ''}>${esc(label)}</h3>`).join('')}
         ${lines.join('')}${cards.join('')}
       </div></div>`;
@@ -663,6 +675,18 @@
     document.body.append(back);
   }
   document.addEventListener('change', async event=>{
+    if (event.target.matches('[data-playoff-view]')) {
+      const round = event.target.value;
+      const view = document.getElementById('playoff-view');
+      const tree = view.querySelector('.playoff-tree');
+      playoffView = {cupId:state.cupId,round};
+      tree.toggleAttribute('data-round-view',round !== 'all');
+      for (const card of tree.querySelectorAll('[data-bracket-round]')) {
+        card.toggleAttribute('data-round-visible',card.dataset.bracketRound === round);
+      }
+      view.scrollLeft = 0;
+      return;
+    }
     const select=event.target.closest('[data-action="select-cup"]');
     if(select){state.cupId=select.value;sessionStorage.setItem('iksub-cup-id',state.cupId);await loadSelectedCup();}
   });
