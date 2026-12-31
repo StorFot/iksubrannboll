@@ -1,81 +1,74 @@
-.directory-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-.directory-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 12px;
-  margin-bottom: 12px;
+#teams .directory-panel{
+  max-width:1100px;margin:0 auto;border-radius:20px;overflow:hidden;
+  color:#fff;background:#151515;box-shadow:0 12px 30px #0002
 }
-body #teams .directory-panel .directory-header { padding: 0; border-radius: 0; }
-.directory-panel .directory-header h2 { margin: 0; }
-.directory-header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-.directory-header label { width: min(100%, 290px); font-size: 13px; font-weight: 700; }
-.directory-header input {
-  display: block;
-  width: 100%;
-  margin-top: 5px;
-  border: 1px solid var(--line);
-  padding: 10px 15px;
-  color: var(--ink);
-  font: inherit;
+.directory-banner{
+  min-height:205px;padding:24px clamp(14px,4vw,36px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;
+  background:linear-gradient(180deg,#15151528,#151515 100%),url("assets/team-directory-stadium.webp") center top/cover,#222;
 }
-#teams .team-directory { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; }
-body #teams .directory-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  width: 100%;
-  min-height: 96px;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: white;
-  text-align: left;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+#teams .directory-banner .heading{
+  margin:0;color:#fff;font-size:clamp(28px,5vw,49px);font-weight:750;
+  letter-spacing:-.045em;text-shadow:0 2px 12px #000
 }
-body #teams .directory-card:nth-child(even) { background: var(--row-stripe); }
-
+.directory-toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#teams .directory-toolbar .btn{min-height:44px}
+.directory-list{max-width:920px;margin:auto;padding:0 clamp(12px,4vw,34px) 25px}
+body #teams .directory-panel .directory-header{
+  border-radius:0;background:transparent;box-shadow:none;
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;
+  margin-bottom:14px;padding:0 0 15px;border-bottom:1px solid #494949
+}
+.directory-header label{width:min(100%,360px);font-size:13px;font-weight:700}
+.directory-header input{
+  display:block;width:100%;min-height:44px;margin-top:5px;border:1px solid #b5b5b5;border-radius:8px;
+  padding:8px 12px;background:#fff;color:#161616;font:inherit
+}
+.directory-header p{margin:0 0 8px;color:#ddd;font-size:14px;font-weight:700}
+#teams .team-directory{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+body #teams .directory-card{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;
+  width:100%;min-width:0;min-height:66px;padding:0;overflow:hidden;
+  border:1px solid #d5d5d5;border-radius:16px;background:linear-gradient(#fff,#ececec);
+  color:#171717;text-align:left;font:inherit;cursor:pointer
+}
+body #teams .directory-card:hover{border-color:var(--site-orange);background:#fff}
 .directory-card:focus-visible,.directory-header input:focus-visible{outline:2px solid var(--site-orange);outline-offset:3px}
-.directory-mark{width:68px;height:68px;display:grid;place-items:center;flex:none;border-radius:14px;background:var(--site-orange);color:white;font:750 22px 'Space Grotesk',sans-serif}
-.directory-mark team-logo{width:58px;height:58px;margin:0;padding:4px;box-shadow:none;background:white;border-radius:10px}
-.directory-mark:has(team-logo img)>span{display:none}
-.directory-copy{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
-.directory-copy strong{line-height:1.2}
-.directory-copy small,.directory-description{font-size:12px;color:#625854}
+.directory-mark{
+  width:76px;display:grid;place-items:center;padding:5px;
+  background:#fff;border-right:1px solid #d5d5d5;color:#161616;font:750 24px 'Space Grotesk',sans-serif
+}
+.directory-mark > span{
+  width:44px;height:44px;display:grid;place-items:center;border-radius:50%;
+  background:var(--site-orange)
+}
+.directory-mark team-logo{
+  grid-area:1/1;width:52px;height:52px;margin:0;padding:2px;box-shadow:none;background:#fff;border-radius:8px
+}
+.directory-mark team-logo:empty,.directory-mark:has(team-logo img)>span{display:none}
+.directory-copy{display:grid;align-content:center;gap:4px;min-width:0;padding:10px 14px;overflow-wrap:anywhere}
+.directory-copy strong{font:750 clamp(16px,2.4vw,21px)/1.12 'Space Grotesk','DM Sans',sans-serif}
+.directory-copy small,.directory-description{font-size:12px;color:#4b4b4b}
 .directory-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.directory-arrow{flex:none;color:white;background:var(--site-orange);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:21px;line-height:1}
-.directory-empty{padding:18px;border:1px solid #e8dfd8;background:#fff;border-radius:14px;margin:0}
-
-
-@media (min-width: 901px) {
-  #teams .team-directory { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  body #teams .directory-card {
-    position: relative;
-    flex-direction: column;
-    align-items: flex-start;
-    min-height: 158px;
-    padding: 14px;
-  }
-  body #teams .directory-card:nth-child(n) { background: white; }
-  body #teams .directory-card:nth-child(8n+5),
-  body #teams .directory-card:nth-child(8n+6),
-  body #teams .directory-card:nth-child(8n+7),
-  body #teams .directory-card:nth-child(8n+8) { background: var(--row-stripe); }
-  .directory-arrow { position: absolute; top: 14px; right: 12px; }
-  .directory-copy { width: 100%; }
+.directory-arrow{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:98px;
+  padding:0 8px 0 16px;background:var(--site-orange);color:#141414;font-size:22px;font-weight:750;
+  clip-path:polygon(10px 0,100% 0,100% 100%,0 100%)
 }
+.directory-arrow span{font-size:13px}
+.directory-empty{padding:18px;border:1px solid #4e4e4e;border-radius:12px;background:#252525;margin:0}
 
-
-.directory-mark, .directory-arrow { text-shadow: 0 1px 2px #4c120b; }
-body #teams .directory-card:is(:hover,:focus-visible) {
-  background: var(--site-orange);
-  color: white;
-  text-shadow: 0 1px 2px #4c120b;
-}
-#teams .directory-card:is(:hover,:focus-visible) .directory-copy :is(small,.directory-description) {
-  color: inherit;
+@media (max-width:600px){
+  #teams .directory-panel{border-radius:14px}
+  .directory-banner{min-height:175px;padding:20px 10px 16px;background-size:cover,100% auto;background-repeat:no-repeat}
+  body #teams .directory-panel .directory-header{gap:7px;margin-bottom:12px}
+  .directory-header label{width:100%}
+  .directory-header input{font-size:16px}
+  .directory-header p{margin:0}
+  .directory-mark{width:52px}
+  .directory-mark team-logo{width:40px;height:40px}
+  .directory-mark > span{width:34px;height:34px;font-size:18px}
+  .directory-copy{padding:9px 7px}
+  .directory-arrow{min-width:32px;padding:0 4px 0 9px}
+  .directory-arrow span{display:none}
 }

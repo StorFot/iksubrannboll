@@ -111,21 +111,23 @@
     if (!section) return;
     const previousSearch = section.querySelector('#directorySearch')?.value || '';
     section.innerHTML = `
-      <div class="cup-data-head">
-        <h1 class="heading">Alla lag &amp; Spelare</h1>
-        <div class="directory-toolbar">
-          <button type="button" class="btn" id="applyTeam">Anmäl nytt lag</button>
-          <button type="button" class="btn light" id="requestTeamChange">Ansök om lagbyte</button>
+      <section class="directory-panel" aria-labelledby="teamDirectoryTitle">
+        <header class="directory-banner">
+          <h1 class="heading" id="teamDirectoryTitle">Alla lag &amp; spelare</h1>
+          <div class="directory-toolbar">
+            <button type="button" class="btn" id="applyTeam">Anmäl nytt lag</button>
+            <button type="button" class="btn light" id="requestTeamChange">Ansök om lagbyte</button>
+          </div>
+        </header>
+        <div class="directory-list">
+          <div class="directory-header">
+            <label for="directorySearch">Sök lag eller ort
+              <input id="directorySearch" type="search" placeholder="Sök lagnamn eller hemort" autocomplete="off">
+            </label>
+            <p id="directoryCount" role="status"></p>
+          </div>
+          <div id="teamDirectory" class="team-directory"></div>
         </div>
-      </div>
-      <section class="cup-data-panel directory-panel">
-      <div class="directory-header">
-        <div><h2>Lagöversikt</h2><p id="directoryCount" role="status"></p></div>
-        <label for="directorySearch">Sök lag eller ort
-          <input id="directorySearch" type="search" placeholder="Sök lagnamn eller hemort" autocomplete="off">
-        </label>
-      </div>
-      <div id="teamDirectory" class="team-directory"></div>
       </section>`;
     const managed = teams.filter(team => team.team_admin_user_id === currentUserId());
     if (managed.length) {
@@ -162,7 +164,7 @@
           <span class="directory-copy"><strong>${escape(team.name)}</strong>
           ${metadata ? `<small>${escape(metadata)}</small>` : ''}
           ${team.short_description ? `<span class="directory-description">${escape(team.short_description)}</span>` : ''}</span>
-          <span class="directory-arrow" aria-hidden="true">›</span>`;
+          <span class="directory-arrow" aria-hidden="true"><span>Visa lag</span> ›</span>`;
         card.onclick = () => openTeam(team.id);
         directory.append(card);
       }
