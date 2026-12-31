@@ -6,6 +6,7 @@
   const shade = document.getElementById('menuShade');
   const mobile = matchMedia('(max-width: 900px)');
   const main = document.querySelector('.main');
+  const playerNav = main.querySelector('.mobile-player-nav');
 
   function drawer(open) {
     const visible = mobile.matches && open;
@@ -24,6 +25,10 @@
     menu.querySelectorAll('[data-page]').forEach(button => {
       button.classList.toggle('active', button === selected);
       if (button === selected) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    playerNav.querySelectorAll('[data-page]').forEach(button => {
+      if (button.dataset.page === page) button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     });
     const category = selected?.closest('details');

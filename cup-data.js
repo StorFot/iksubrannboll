@@ -373,12 +373,18 @@
   }
   function renderMatches(filter = 'all') {
     const root=document.getElementById('matches'); if(!root)return;
-    const groups=[...new Set(state.matches.filter(m=>m.phase==='group').map(m=>m.group_name || 'Grupp ej angiven'))].sort();
-    const groupPanels=groups.map(g=>`<div class="cup-data-panel"><h2>${esc(g)}</h2>${state.matches.filter(m=>m.phase==='group'&&(m.group_name || 'Grupp ej angiven')===g).sort((a,b)=>String(a.scheduled_at||'').localeCompare(String(b.scheduled_at||''))).map(m=>matchHtml(m)).join('')}</div>`).join('');
-    const playoffMatches=state.matches.filter(m=>m.phase==='playoff').sort((a,b)=>(a.playoff_round||0)-(b.playoff_round||0));
+    const team = window.getPlayerTeamId?.();
+    if (filter === 'team' && !team) filter = 'all';
+    const matches = filter === 'team'
+      ? state.matches.filter(match => [match.home_team_id,match.away_team_id].includes(team))
+      : state.matches;
+    const groups=[...new Set(matches.filter(m=>m.phase==='group').map(m=>m.group_name || 'Grupp ej angiven'))].sort();
+    const groupPanels=groups.map(g=>`<div class="cup-data-panel"><h2>${esc(g)}</h2>${matches.filter(m=>m.phase==='group'&&(m.group_name || 'Grupp ej angiven')===g).sort((a,b)=>String(a.scheduled_at||'').localeCompare(String(b.scheduled_at||''))).map(m=>matchHtml(m)).join('')}</div>`).join('');
+    const playoffMatches=matches.filter(m=>m.phase==='playoff').sort((a,b)=>(a.playoff_round||0)-(b.playoff_round||0));
     const playoffPanel=playoffMatches.length?`<div class="cup-data-panel"><h2>Slutspel</h2>${playoffMatches.map(m=>matchHtml(m,isAdmin())).join('')}</div>`:'';
-    const content = ((filter !== 'playoff' ? groupPanels : '') + (filter !== 'group' ? playoffPanel : '')) || empty('Inga matcher i den här vyn.');
-    const filters = [['all','Alla matcher'],['group','Gruppspel'],['playoff','Slutspel']];
+    const content = ((filter !== 'playoff' ? groupPanels : '') + (filter !== 'group' ? playoffPanel : '')) ||
+      empty(filter === 'team' ? 'Ditt lag har inga matcher i den valda cupen ännu.' : 'Inga matcher i den här vyn.');
+    const filters = [['all','Alla matcher'],...(team ? [['team','Mitt lag']] : []),['group','Gruppspel'],['playoff','Slutspel']];
     root.innerHTML = cupHeader('Spelschema & resultat') +
       cupOverview([['Matcher',state.matches.length],['Bekräftade resultat',state.matches.filter(m => m.result_status === 'confirmed').length]]) +
       `<div class="cup-data-nav" aria-label="Filtrera matcher">${filters.map(([id,label]) =>
@@ -446,7 +452,7 @@
     const root=document.getElementById('table'); if(!root)return;
     const groups=[...new Set(state.standings.map(s=>s.group_name).filter(Boolean))].sort();
     const qualifying = group => state.advancement.find(entry => entry.group_name === group)?.teams_qualifying ?? 2;
-    const tables=groups.map(g=>`<div class="cup-data-panel standings-group"><div class="standings-group-head"><h3>${esc(g)}</h3><span>${qualifying(g)} går vidare</span></div><div class="cup-data-table-wrap"><table class="cup-data-table"><thead><tr><th>#</th><th>Lag</th><th>SM</th><th>V</th><th>F</th><th>Gjorda</th><th>Insläppta</th><th>Poäng</th></tr></thead><tbody>${state.standings.filter(s=>s.group_name===g).map(s=>`<tr class="${s.group_position <= qualifying(g) ? 'qualifying' : ''}"><td><span class="rank">${s.group_position}</span></td><td>${teamLogos.html(s.team_id)}${esc(s.team_name)}</td><td>${s.played}</td><td>${s.wins}</td><td>${s.losses}</td><td>${s.points_for}</td><td>${s.points_against}</td><td><strong class="points">${s.points}</strong></td></tr>`).join('')}</tbody></table></div>${groupSchedule(g)}</div>`).join('');
+    const tables=groups.map(g=>`<div class="cup-data-panel standings-group"><div class="standings-group-head"><h3>${esc(g)}</h3><span>${qualifying(g)} går vidare</span></div><div class="cup-data-table-wrap" role="region" aria-label="Tabell för ${esc(g)}" tabindex="0"><table class="cup-data-table"><thead><tr><th>#</th><th>Lag</th><th>SM</th><th>V</th><th>F</th><th>Gjorda</th><th>Insläppta</th><th>Poäng</th></tr></thead><tbody>${state.standings.filter(s=>s.group_name===g).map(s=>`<tr class="${s.group_position <= qualifying(g) ? 'qualifying' : ''}"><td><span class="rank">${s.group_position}</span></td><td>${teamLogos.html(s.team_id)}${esc(s.team_name)}</td><td>${s.played}</td><td>${s.wins}</td><td>${s.losses}</td><td>${s.points_for}</td><td>${s.points_against}</td><td><strong class="points">${s.points}</strong></td></tr>`).join('')}</tbody></table></div>${groupSchedule(g)}</div>`).join('');
     const playoff=playoffMatches();
     const bracket=renderPlayoffBracket(playoff);
     const adminSettings=isAdmin()&&groups.length?`<div class="cup-data-panel"><h2>Slutspelsplatser</h2><p>Välj hur många lag som går vidare från varje grupp.</p>${groups.map(g=>{const a=state.advancement.find(x=>x.group_name===g);return `<div class="cup-data-row"><strong>${esc(g)}</strong><div class="cup-data-inline"><input type="number" min="1" max="25" value="${a?.teams_qualifying||2}" data-qualifiers="${esc(g)}"><span class="cup-data-muted">lag vidare</span></div></div>`}).join('')}<button class="btn" data-action="save-qualifiers">Spara platser per grupp</button> <button class="btn light" data-action="generate-playoffs">Skapa/uppdatera slutspel</button></div>`:'';
@@ -666,7 +672,7 @@
   function scoreDialog(matchId){
     const match=state.matches.find(x=>x.id===matchId);if(!match)return;
     const home=state.teams.get(match.home_team_id)?.name||'Hemmalag',away=state.teams.get(match.away_team_id)?.name||'Bortalag';
-    const back=document.createElement('div');back.className='modalback open';back.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><h2>Rapportera resultat</h2><p>${esc(home)} mot ${esc(away)} · ${esc(activeCup()?.name)}. Resultatet måste ha en vinnare.</p><form data-form="score" data-match="${esc(matchId)}"><label class="field">${esc(home)}</label><input name="home" type="number" min="0" step="1" required><label class="field">${esc(away)}</label><input name="away" type="number" min="0" step="1" required><div class="auth-error" aria-live="polite"></div><div class="modal-actions"><button type="button" class="btn light" data-action="close-score">Avbryt</button><button class="btn">Skicka resultat</button></div></form></div>`;
+    const back=document.createElement('div');back.className='modalback open';back.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="reportScoreTitle"><h2 id="reportScoreTitle">Rapportera resultat</h2><p>${esc(home)} mot ${esc(away)} · ${esc(activeCup()?.name)}. Resultatet måste ha en vinnare.</p><form data-form="score" data-match="${esc(matchId)}"><label class="field" for="reportHomeScore">${esc(home)}</label><input id="reportHomeScore" name="home" type="number" inputmode="numeric" min="0" step="1" required><label class="field" for="reportAwayScore">${esc(away)}</label><input id="reportAwayScore" name="away" type="number" inputmode="numeric" min="0" step="1" required><div class="auth-error" aria-live="polite"></div><div class="modal-actions"><button type="button" class="btn light" data-action="close-score">Avbryt</button><button class="btn">Skicka resultat</button></div></form></div>`;
     document.body.append(back);
   }
   function adjustDialog(reportId){

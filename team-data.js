@@ -16,7 +16,8 @@
   let activeTeamId = null;
   let loadVersion = 0;
   let loadedUser = '';
-  const playerReady = () => canCupAdmin() || (loadedUser === currentUserId() && !!activeTeamId);
+  const playerTeam = () => loadedUser === currentUserId() ? activeTeamId : null;
+  const playerReady = () => canCupAdmin() || !!playerTeam();
   window.requirePlayerTeam = () => {
     if (playerReady()) return true;
     go('myProfile');
@@ -374,8 +375,8 @@
     if (!managed.length) return notify('Bara lagadministratören eller arrangören kan anmäla laget.');
     showCupRegistration(managed,cupId);
   };
-  window.canReportForMatch = match => canCupAdmin() || (loadedUser === currentUserId() &&
-    !!activeTeamId && [match.home_team_id,match.away_team_id].includes(activeTeamId));
+  window.getPlayerTeamId = playerTeam;
+  window.canReportForMatch = match => canCupAdmin() || (!!playerTeam() && [match.home_team_id,match.away_team_id].includes(playerTeam()));
   window.loadTeamData = loadTeamData;
   window.openTeam = openTeam;
   document.getElementById('requestTeamChange')?.addEventListener('click',showMembershipRequest);
