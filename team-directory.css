@@ -33,12 +33,15 @@ body #teams .directory-card:hover{border-color:var(--site-orange);background:#ff
   outline:2px solid #171717;outline-offset:3px
 }
 .directory-mark{
-  width:52px;height:52px;display:grid;place-items:center;
-  border-radius:14px;background:#ffede5;color:#8f2d0b;font:750 22px 'Space Grotesk',sans-serif
+  --logo-size:96px;
+  width:var(--logo-size);height:var(--logo-size);display:grid;place-items:center;
+  border-radius:17px;background:#ffede5;color:#8f2d0b;font:750 36px 'Space Grotesk',sans-serif
 }
+.directory-mark:has(team-logo img){background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .directory-mark team-logo{
-  grid-area:1/1;width:44px;height:44px;margin:0;padding:2px;box-shadow:none;background:#fff;border-radius:8px
+  grid-area:1/1;width:100%;height:100%;margin:0;padding:5px;box-shadow:none;background:transparent;border-radius:inherit
 }
+.directory-mark team-logo img{width:100%;height:100%;object-fit:contain}
 .directory-mark team-logo:empty,.directory-mark:has(team-logo img)>span{display:none}
 .directory-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
 .directory-copy strong{font:750 clamp(16px,2.4vw,21px)/1.12 'Space Grotesk','DM Sans',sans-serif}
@@ -64,6 +67,5 @@ body #teams .directory-card:hover{border-color:var(--site-orange);background:#ff
   .directory-header label{width:100%}
   .directory-header input{font-size:16px}
   .directory-header p{margin:0}
-  .directory-mark{width:44px;height:44px}
-  .directory-mark team-logo{width:38px;height:38px}
+  .directory-mark{--logo-size:80px;font-size:30px}
 }
