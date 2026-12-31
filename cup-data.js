@@ -368,7 +368,8 @@
     const score = side === 'home' ? match.home_score : match.away_score;
     const opponent = side === 'home' ? match.away_score : match.home_score;
     const confirmed = showScore && match.result_status === 'confirmed' && score != null;
-    return `<span class="cup-data-playoff-slot ${editable?'editable':''}" draggable="${editable?'true':'false'}" data-playoff-match="${esc(match.id)}" data-playoff-side="${side}" data-team-id="${esc(teamId||'')}"><span class="playoff-team">${teamLogos.html(teamId)}<span>${esc(name)}</span></span>${confirmed? `<strong class="playoff-score${score > opponent ? ' playoff-winner' : ''}">${esc(score)}</strong>` : ''}</span>`;
+    const winner = confirmed && opponent != null && Number(score) > Number(opponent);
+    return `<span class="cup-data-playoff-slot ${editable?'editable':''}"${winner ? ' data-winner' : ''} draggable="${editable?'true':'false'}" data-playoff-match="${esc(match.id)}" data-playoff-side="${side}" data-team-id="${esc(teamId||'')}"><span class="playoff-team">${teamLogos.html(teamId)}<span title="${esc(name)}">${esc(name)}</span></span>${confirmed? `<strong class="playoff-score${winner ? ' playoff-winner' : ''}">${esc(score)}</strong>` : ''}</span>`;
   }
   function renderMatches(filter = 'all') {
     const root=document.getElementById('matches'); if(!root)return;
@@ -424,7 +425,7 @@
     });
     return `<div class="playoff-scroll" tabindex="0" role="region" aria-label="Slutspelsträd, bläddra i sidled vid behov">
       <div class="playoff-tree" style="--round-gaps:${rounds - 1};--slot-rows:${slotRows}"${rounds === 1 ? ' data-final-only' : ''}>
-        ${[...headings].map(([col,label]) => `<h3 style="grid-column:${col}">${esc(label)}</h3>`).join('')}
+        ${[...headings].map(([col,label]) => `<h3 style="grid-column:${col}"${col === 2 * rounds - 1 ? ' data-final-heading' : ''}>${esc(label)}</h3>`).join('')}
         ${lines.join('')}${cards.join('')}
       </div></div>`;
   }
