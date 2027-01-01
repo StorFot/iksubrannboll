@@ -65,6 +65,25 @@
         };
         controls.append(assign);
       }
+      if (account.id !== context().userId && account.role !== 'super_admin') {
+        const remove = node('button','Radera konto');
+        remove.type = 'button';
+        remove.className = 'btn light';
+        remove.onclick = async () => {
+          const label = account.email || account.full_name;
+          if (!confirm('Radera kontot för ' + label + ' permanent?')) return;
+          remove.disabled = true;
+          const {error} = await client.rpc('admin_delete_user',{target_user_id:account.id});
+          if (error) {
+            status.textContent = failure(error);
+            remove.disabled = false;
+            return;
+          }
+          await window.loadOrganizerAccounts();
+          status.textContent = 'Kontot för ' + label + ' raderades.';
+        };
+        controls.append(remove);
+      }
       row.append(identity,controls);target.append(row);
     }
     status.textContent = data?.length ? '' : 'Inga användare hittades.';
@@ -85,39 +104,34 @@
 
   byId('inviteUser').onclick = () => {
     if (!superAdmin()) return;
-    const dialog = editor('Bjud in användare',`<form>
-      <label>E-postadress<input name="email" type="email" required maxlength="254"></label>
-      <div data-roles></div><p>Inbjudan gäller i sju dagar. Du skickar mejlet från ditt e-postprogram.</p>
-      <button class="btn">Förbered inbjudan</button></form><p role="status"></p><div data-delivery></div>`);
+    const dialog = editor('Lägg till användare',`<form>
+      <label>Fullständigt namn<input name="fullName" autocomplete="name" required minlength="2" maxlength="100"></label>
+      <label>E-postadress<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label data-roles>Roll</label>
+      <p>Användaren får ett mejl för att bekräfta adressen och välja sitt lösenord.</p>
+      <button class="btn">Lägg till och skicka inbjudan</button></form><p role="status"></p>`);
     const role = rolesSelect('member','Välj behörighet');
     role.querySelector('[value=team_admin]').remove();
     dialog.querySelector('[data-roles]').append(role);
     const form = dialog.querySelector('form'), status = dialog.querySelector('[role=status]');
-    form.elements.title.value = title.slice(0,120);
-    form.elements.message.value = message;
-    if (pdf) {
-      const prepared = node('p', 'Bifogad PDF: ' + pdf.name);
-      form.elements.files.closest('label').before(prepared);
-    }
     form.onsubmit = async event => {
       event.preventDefault();
       const email = form.elements.email.value.trim();
       const submit = form.querySelector('button');
       submit.disabled = true;
-      status.textContent = 'Förbereder inbjudan…';
-      const {error} = await client.rpc('prepare_organizer_invitation',{invitee_email:email,invitee_role:role.value});
-      submit.disabled = false;
-      const delivery = dialog.querySelector('[data-delivery]');
-      delivery.replaceChildren();
-      if (error) {status.textContent = failure(error);return;}
-      const link = new URL(location.pathname,location.origin);
-      link.searchParams.set('invite','1');
-      const mail = node('a','Öppna mejlutkast');mail.className='btn';
-      mail.href = 'mailto:' + encodeURIComponent(email).replace('%40','@') + '?subject=' + encodeURIComponent('Inbjudan till IKSU Brännboll') +
-        '&body=' + encodeURIComponent('Hej! Skapa ditt konto hos IKSU Brännboll med den här e-postadressen och bekräfta adressen via verifieringsmejlet.\n\n' + link.href);
-      const copy = node('input');copy.readOnly=true;copy.value=link.href;copy.setAttribute('aria-label','Inbjudningslänk');
-      delivery.append(mail,copy);
-      status.textContent = 'Inbjudan är förberedd. Öppna mejlutkastet eller kopiera länken.';
+      status.textContent = 'Lägger till användaren…';
+      const {error} = await client.functions.invoke('invite-organizer-user', {
+        body: {name:form.elements.fullName.value.trim(), email, role:role.value}
+      });
+      if (error) {
+        const detail = await error.context?.json?.().catch(() => null);
+        status.textContent = detail?.message || 'Kunde inte lägga till användaren. Försök igen.';
+        submit.disabled = false;
+        return;
+      }
+      form.hidden = true;
+      status.textContent = 'Inbjudan skickades till ' + email + '.';
+      await window.loadOrganizerAccounts();
     };
   };
 

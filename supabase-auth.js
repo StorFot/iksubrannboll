@@ -3,10 +3,11 @@
 const SUPABASE_URL = 'https://xxgklbjadngaezbqsage.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_jxg-IsKjl21M5n4Im5N5Lw_MHryjQgS';
 // Supabase consumes the fragment before INITIAL_SESSION and emits PASSWORD_RECOVERY later.
-const recoveryLink = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+const authLinkType = new URLSearchParams(location.hash.slice(1)).get('type');
+const invitePasswordLink = authLinkType === 'invite';
 const expiredLink = [location.search, location.hash.slice(1)].some(part =>
   new URLSearchParams(part).get('error_code') === 'otp_expired');
-let recoveryInProgress = recoveryLink;
+let recoveryInProgress = authLinkType === 'recovery' || invitePasswordLink;
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
 });
@@ -787,6 +788,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   } else if (event === 'INITIAL_SESSION') {
     if (recoveryInProgress) {
       if (!session?.user) endRecovery(recoveryExpired);
+      else if (invitePasswordLink) showRecoveryForm(session.user.id);
     } else if (session?.user) {
       setTimeout(() => enterAuthenticatedApp(session.user), 0);
     } else if (expiredLink) {
