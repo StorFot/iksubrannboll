@@ -82,7 +82,7 @@
         } else {
           form.reset();
           fieldEditor.reset();
-          status.textContent = data.name + ' är skapad. Du hittar cupen i Arrangörsadmin.';
+          status.textContent = data.name + ' är skapad. Du hittar cupen i Hantera cup.';
           document.dispatchEvent(new Event('season-cups-updated'));
         }
       } catch (error) {

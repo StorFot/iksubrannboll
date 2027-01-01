@@ -80,7 +80,7 @@
       }
       if (state.cupId === cup.id) await refresh();
       if (scheduleError) {
-        const detail = 'Grupperna sparades för ' + cup.name + '. Spelschemat kunde inte skapas. Försök igen via Arrangörsadmin.';
+        const detail = 'Grupperna sparades för ' + cup.name + '. Spelschemat kunde inte skapas. Försök igen via Hantera cup.';
         msg(detail, 'error');
         return detail;
       }
@@ -546,7 +546,7 @@
 
   function renderAdmin() {
     const root=document.getElementById('admin');if(!root)return;
-    const cup=activeCup();if(!cup){root.innerHTML=cupHeader('Arrangörsadmin')+empty('Skapa eller välj en cup först.');return;}
+    const cup=activeCup();if(!cup){root.innerHTML=cupHeader('Hantera cup')+empty('Skapa eller välj en cup först.');return;}
     const active=state.registrations.filter(r=>['pending','approved'].includes(r.status)).length;
     const waiting=state.registrations.filter(r=>r.status==='pending');
     const approved=state.registrations.filter(r=>r.status==='approved');
@@ -555,7 +555,7 @@
     const replacements=(registration)=>waiting.length?`<select class="select" aria-label="Välj ersättningslag" data-action="replacement-choice" data-registration="${esc(registration.id)}"><option value="">Välj väntande lag</option>${waiting.map(x=>`<option value="${esc(x.id)}">${esc(x.requested_team_name)}</option>`).join('')}</select><button class="btn light" data-action="replace-registration" data-registration="${esc(registration.id)}">Byt lag</button>`:'<span class="cup-data-muted">Inga väntande lag kan bytas in.</span>';
     const registrationRow=r=>`<div class="cup-data-row" data-registration-row="${esc(r.id)}"><div><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong><small>${esc(r.group_name||'Grupp ej tilldelad')}${r.withdrawal_reason?' · Orsak: '+esc(r.withdrawal_reason):''}</small></div><div class="cup-data-inline">${r.status==='pending'?`${groupSelect('','review-group',r.id)}<button class="btn" data-action="review-registration" data-registration="${esc(r.id)}" data-decision="approved">Godkänn</button><button class="btn light" data-action="review-registration" data-registration="${esc(r.id)}" data-decision="rejected">Avslå</button>`:statusPill(r.status)}${r.status==='approved'?`${groupSelect(r.group_name||'','group-choice',r.id)}<button class="btn light" data-action="save-registration-group" data-registration="${esc(r.id)}">Spara grupp</button>${replacements(r)}<button class="btn light" data-action="withdraw-registration" data-registration="${esc(r.id)}">Markera avhopp</button>`:''}${r.status==='withdrawn'?replacements(r):''}</div></div>`;
     const groupBoard=groupOptions.map(letter=>{const group='Grupp '+letter;const members=approved.filter(r=>r.group_name===group);return `<section class="cup-data-group-drop" data-group-drop="${group}"><h3>${group}<small>${members.length} lag</small></h3>${members.length?members.map(r=>`<div class="cup-data-group-team" draggable="true" data-draggable-registration="${esc(r.id)}"><span aria-hidden="true">⠿</span><strong>${teamLogos.html(r.team_id)}${esc(r.requested_team_name)}</strong></div>`).join(''):'<p class="cup-data-muted">Släpp lag här</p>'}</section>`}).join('');
-    root.innerHTML=`${cupHeader('Arrangörsadmin','Administrera vald cup. Ändringar sparas direkt i Supabase och loggas.')}
+    root.innerHTML=`${cupHeader('Hantera cup','Administrera vald cup. Ändringar sparas direkt i Supabase och loggas.')}
       ${testTeamTools(cup)}
       <div class="cup-data-panel"><h2>Cupuppgifter</h2>
       <button class="btn" type="button" data-action="edit-cup">Redigera cup</button></div>
@@ -644,7 +644,7 @@
       return false;
     }
   }
-  function renderAll(){renderHome();renderCups();renderDraw();renderMatches(document.querySelector('#matches [aria-pressed=true]')?.dataset.filter);renderTables();renderCupInformation();renderCupHistory();if(isAdmin() && (!state.cupId || loadedCupId === state.cupId)){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}else if(isAdmin()){document.getElementById('admin').innerHTML=cupHeader('Arrangörsadmin')+empty('Cupdata saknas.');}}
+  function renderAll(){renderHome();renderCups();renderDraw();renderMatches(document.querySelector('#matches [aria-pressed=true]')?.dataset.filter);renderTables();renderCupInformation();renderCupHistory();if(isAdmin() && (!state.cupId || loadedCupId === state.cupId)){renderAdmin();addDrawControls(document.getElementById("admin"));window.mountRosterAdmin(document.getElementById("admin"),supabaseClient,refresh);}else if(isAdmin()){document.getElementById('admin').innerHTML=cupHeader('Hantera cup')+empty('Cupdata saknas.');}}
   async function refresh(){return loadSelectedCup();}
   document.addEventListener('visibilitychange', () => {
     const page = document.querySelector('.page.show')?.id;
@@ -665,7 +665,7 @@
       generated = !error;
     }
     if (state.cupId === cupId) await refresh();
-    if (playoffError) msg('Resultatet sparades. Kontrollera slutspelsträdet i Arrangörsadmin. ' + playoffError.message,'error');
+    if (playoffError) msg('Resultatet sparades. Kontrollera slutspelsträdet i Hantera cup. ' + playoffError.message,'error');
     else msg(generated ? 'Resultatet sparades och cupens slutspelsträd skapades.' : 'Resultatet sparades.','success');
   }
 

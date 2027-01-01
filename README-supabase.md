@@ -28,7 +28,7 @@ Apply `audit-connections.sql` after the cup flow, team relations, roster, cup cr
 
 Open **Arrangör → Godkännanden** to review pending accounts and team applications. **Behörigheter** is for approved super administrators. An invitation is valid for seven days and tied to the verified email address. Use **Öppna mejlutkast** to send it from your email client. Assign a team administrator to a team after their membership is approved.
 
-**Cuphistorik** lists cups marked complete. **Cupinformation** and **Kontakt** show the selected cup’s saved details. You can add a missing contact email under **Arrangörsadmin**. Match times use Europe/Stockholm.
+**Cuphistorik** lists cups marked complete. **Cupinformation** and **Kontakt** show the selected cup’s saved details. You can add a missing contact email under **Hantera cup**. Match times use Europe/Stockholm.
 
 News, uploaded attachments and profile photos are shared through Supabase. Each post accepts up to 3 MB of JPG, PNG, WebP, GIF or PDF attachments. Earlier example articles were part of the prototype and are not imported as real news.
 
